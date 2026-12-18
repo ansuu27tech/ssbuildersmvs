@@ -1,0 +1,815 @@
+/* ═══════════════════════════════════════════════════════════════
+   SS BUILDERS MVS — Site polish (loaded last on every page)
+   Fixes and refinements layered on top of the original styles:
+   navbar fit, footer credit + legal links, form states, lightbox
+   controls, map hints, keyboard focus and the legal pages.
+   ═══════════════════════════════════════════════════════════════ */
+
+:root {
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+
+/* ── Navbar: never let links run off-screen ───────────────────── */
+/* main.js adds .navbar--collapsed whenever the links don't fit, so
+   laptops between phone and wide-desktop sizes get the menu button
+   instead of a clipped "Contact" link. */
+.navbar--collapsed .navbar__links,
+.navbar--collapsed .navbar__cta.desktop-only {
+  display: none;
+}
+.navbar--collapsed .navbar__toggle {
+  display: flex;
+}
+.navbar__toggle:focus-visible,
+.navbar__link:focus-visible,
+.navbar__cta:focus-visible {
+  outline: 2px solid var(--electric-blue, #F58F7C);
+  outline-offset: 3px;
+}
+
+/* ── Keyboard focus for interactive cards and tags ────────────── */
+.project-card:focus-visible,
+.gallery__item:focus-visible,
+.coverage__city-tag:focus-visible,
+.city-marker:focus-visible,
+.testimonials__carousel:focus-visible,
+.copy-btn:focus-visible,
+.gallery__filter:focus-visible {
+  outline: 2px solid var(--electric-blue, #F58F7C);
+  outline-offset: 4px;
+}
+.project-card[role="button"],
+.gallery__item[role="button"] {
+  cursor: pointer;
+}
+
+/* ── About: keep the 3D blueprint behind the text ─────────────── */
+.story__intro--has-3d > :not(#about-3d) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Coverage map ─────────────────────────────────────────────── */
+/* The panel was only transparent when closed, so its buttons could
+   still be reached with Tab. Hide it properly until it opens. */
+.map-info-panel {
+  visibility: hidden;
+}
+.map-info-panel.visible {
+  visibility: visible;
+}
+.coverage__city-tag.is-active {
+  border-color: var(--electric-blue, #F58F7C);
+  color: #fff;
+}
+.map-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 1rem;
+  z-index: 6;
+  transform: translate(-50%, 8px);
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  background: rgba(10, 10, 14, 0.82);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease, transform 0.25s var(--ease-out-quart);
+}
+.map-hint.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.coverage__map-fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+}
+
+/* ── Contact form ─────────────────────────────────────────────── */
+.contact__form-title > span {
+  display: inline;
+}
+.form-honeypot {
+  position: absolute !important;
+  left: -10000px !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.form-group.has-error .form-input,
+.form-group.has-error .form-select,
+.form-group.has-error .form-textarea {
+  border-color: #f87171 !important;
+}
+.form-group.has-error .form-border {
+  background: #f87171;
+  transform: scaleX(1);
+}
+.field-error {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: #fca5a5;
+}
+.form-consent {
+  margin: 0.25rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.55);
+}
+.form-consent a {
+  color: rgba(255, 255, 255, 0.85);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.form-consent a:hover {
+  color: #fff;
+}
+.form-status {
+  display: none;
+  margin-top: 1rem;
+  padding: 1rem 1.15rem;
+  border-radius: 14px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  border: 1px solid transparent;
+}
+.form-status.is-visible {
+  display: block;
+  animation: ssbStatusIn 0.45s var(--ease-out-quart) both;
+}
+.form-status--success {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #d1fae5;
+}
+.form-status--error {
+  background: rgba(248, 113, 113, 0.1);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fee2e2;
+}
+.form-status__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+.form-status__action {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  background: #25d366;
+  color: #04140a;
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-decoration: none;
+  transition: transform 0.2s var(--ease-out-quart), filter 0.2s ease;
+}
+.form-status__action--ghost {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.form-status__action:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+@keyframes ssbStatusIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.btn-spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ssbSpin 0.7s linear infinite;
+  vertical-align: -0.15em;
+}
+button[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.85;
+}
+@keyframes ssbSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* Estimator note link */
+.calc-result__note a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Office hours: closed state */
+.status-dot--closed {
+  background-color: #9ca3af;
+  box-shadow: none;
+  animation: none;
+}
+
+/* Copy button feedback */
+.copy-btn.is-copied {
+  color: #10b981;
+  border-color: rgba(16, 185, 129, 0.5);
+}
+
+/* ── Gallery lightbox: previous / next / counter ──────────────── */
+.lightbox__nav {
+  position: absolute;
+  top: 50%;
+  z-index: 4;
+  width: 48px;
+  height: 48px;
+  margin-top: -24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s var(--ease-out-quart);
+}
+.lightbox__nav svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lightbox__nav:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.lightbox__nav--prev { left: 1.25rem; }
+.lightbox__nav--next { right: 1.25rem; }
+.lightbox__nav--prev:hover { transform: translateX(-2px); }
+.lightbox__nav--next:hover { transform: translateX(2px); }
+.lightbox__nav:focus-visible,
+.lightbox__close:focus-visible {
+  outline: 2px solid var(--electric-blue, #F58F7C);
+  outline-offset: 3px;
+}
+.lightbox__nav[hidden] {
+  display: none;
+}
+.lightbox__counter {
+  display: block;
+  margin-top: 1rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.55);
+}
+.lightbox__img {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.lightbox__img.is-loaded {
+  opacity: 1;
+}
+@media (max-width: 768px) {
+  .lightbox__nav {
+    top: auto;
+    bottom: 1.25rem;
+    margin-top: 0;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* ── Footer ───────────────────────────────────────────────────── */
+/* The big "SS BUILDERS MVS" title overlapped the link columns on
+   laptop widths; stack the footer earlier than before. */
+@media (max-width: 1200px) {
+  .luxury-footer__top {
+    flex-direction: column;
+    gap: 3rem;
+  }
+  .luxury-footer__brand {
+    max-width: 100%;
+  }
+}
+.luxury-footer__legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+}
+.luxury-footer__legal a {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.5);
+  text-decoration: none;
+  transition: color 0.25s ease;
+}
+.luxury-footer__legal a:hover,
+.luxury-footer__legal a:focus-visible {
+  color: #fff;
+}
+.luxury-footer .pm-credit-row {
+  padding-top: 2rem;
+  border-top: 1px dashed rgba(255, 255, 255, 0.1);
+}
+/* Keep the floating buttons from covering the last footer line */
+@media (max-width: 768px) {
+  .luxury-footer {
+    padding-bottom: calc(2rem + 64px);
+  }
+}
+
+/* ─── Site credit: PixelMint Studio MVS keycap ─────────────────── */
+/* Same keycap as the PixelMint studio credit on the CIVARCH site.
+   Colours are the studio's own (from its logo). */
+.pm-credit-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 3rem;
+  padding-bottom: 0.375rem; /* room for the key's ledge */
+}
+@media (min-width: 64rem) {
+  .pm-credit-row {
+    margin-top: 4rem;
+  }
+}
+.pm-credit {
+  --pm-green: #14c575;
+  --pm-leaf: #16b66e;
+  --pm-blue: #26b7fa;
+  --pm-face: #0e1211;
+  --pm-ledge: #040606;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #1b201f 0%, var(--pm-face) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    0 5px 0 var(--pm-ledge),
+    0 16px 30px -10px rgb(0 0 0 / 0.65);
+  color: #f4f4ef;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 200ms var(--ease-out-quart),
+    box-shadow 200ms var(--ease-out-quart),
+    border-color 200ms var(--ease-out-quart);
+}
+/* a soft sheen that crosses the key on hover */
+.pm-credit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.08) 50%, transparent 62%);
+  transform: translateX(-110%);
+  pointer-events: none;
+}
+.pm-credit:focus-visible {
+  border-radius: 16px;
+  outline: 2px solid var(--pm-green);
+  outline-offset: 4px;
+}
+.pm-credit__tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: #faf9f2;
+  box-shadow: inset 0 0 0 2px var(--pm-green);
+}
+.pm-credit__mark {
+  overflow: visible;
+}
+.pm-credit__leaf {
+  fill: var(--pm-leaf);
+  transform-box: view-box;
+  transform-origin: 5% 99%;
+  transition: transform 480ms var(--ease-out-quart);
+}
+.pm-credit__px {
+  fill: var(--pm-leaf);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 480ms var(--ease-out-quart) calc(var(--i, 0) * 70ms);
+  animation: pm-twinkle 6s ease-in-out calc(var(--i, 0) * 0.5s) infinite;
+}
+.pm-credit__text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.pm-credit__eyebrow {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #9ba6a1;
+}
+.pm-credit__lockup {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.pm-credit__wordmark {
+  flex: none;
+  fill: currentColor;
+}
+.pm-credit__subline {
+  flex: none;
+  fill: currentColor;
+}
+.pm-credit__pill {
+  fill: var(--pm-blue);
+}
+.pm-credit__knockout {
+  fill: var(--pm-face);
+}
+.pm-credit__key {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: 2px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #2fdc8f 0%, var(--pm-green) 100%);
+  color: #03140c;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    0 4px 0 #0a8a50,
+    0 8px 16px -6px rgb(20 197 117 / 0.5);
+  transition:
+    transform 200ms var(--ease-out-quart),
+    box-shadow 200ms var(--ease-out-quart);
+}
+.pm-credit__key svg {
+  transition: transform 300ms var(--ease-out-quart);
+}
+@media (hover: hover) {
+  .pm-credit:hover {
+    transform: translateY(-2px);
+    border-color: rgb(20 197 117 / 0.4);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.09),
+      0 7px 0 var(--pm-ledge),
+      0 24px 40px -12px rgb(0 0 0 / 0.7),
+      0 0 32px -8px rgb(20 197 117 / 0.35);
+  }
+  .pm-credit:hover::after {
+    transform: translateX(110%);
+    transition: transform 900ms var(--ease-out-quart);
+  }
+  .pm-credit:hover .pm-credit__leaf {
+    transform: rotate(-6deg);
+  }
+  .pm-credit:hover .pm-credit__px {
+    transform: translate(var(--dx, 0), var(--dy, 0));
+  }
+  .pm-credit:hover .pm-credit__key svg {
+    transform: translate(2px, -2px);
+  }
+}
+/* pressed: the key travels down onto its ledge */
+.pm-credit:active {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 1px 0 var(--pm-ledge),
+    0 6px 16px -6px rgb(20 197 117 / 0.4);
+  transition-duration: 80ms;
+}
+.pm-credit:active .pm-credit__key {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 1px 0 #0a8a50;
+  transition-duration: 80ms;
+}
+@keyframes pm-twinkle {
+  0%,
+  72%,
+  100% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 0.35;
+  }
+}
+
+/* ── Legal pages (privacy.html, terms.html) ───────────────────── */
+.legal-page {
+  padding: calc(var(--nav-height, 80px) + clamp(3rem, 8vw, 6rem)) 0 clamp(4rem, 8vw, 6rem);
+  background: var(--rich-black, #0a0a0a);
+}
+.legal-page__inner {
+  width: min(100% - 2.5rem, 820px);
+  margin: 0 auto;
+}
+.legal-page__eyebrow {
+  display: inline-block;
+  margin-bottom: 1rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--electric-blue, #F58F7C);
+}
+.legal-page h1 {
+  font-family: var(--font-display, 'Playfair Display', Georgia, serif);
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  line-height: 1.1;
+  margin-bottom: 1rem;
+  color: #fff;
+}
+.legal-page__updated {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.9rem;
+  margin-bottom: 2.5rem;
+}
+.legal-page__summary {
+  padding: 1.25rem 1.4rem;
+  margin-bottom: 2.5rem;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.7;
+}
+.legal-page .legal-page__toc {
+  margin: 0 0 3rem;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.4rem 1.5rem;
+  counter-reset: toc;
+}
+.legal-page .legal-page__toc a {
+  color: rgba(255, 255, 255, 0.7);
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+.legal-page .legal-page__toc a:hover {
+  color: #fff;
+}
+.legal-page .legal-page__toc li + li {
+  margin-top: 0;
+}
+.legal-page section {
+  scroll-margin-top: calc(var(--nav-height, 80px) + 1.5rem);
+  padding-top: 2rem;
+  margin-top: 2rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.legal-page h2 {
+  font-family: var(--font-display, 'Playfair Display', Georgia, serif);
+  font-size: clamp(1.35rem, 2.6vw, 1.7rem);
+  color: #fff;
+  margin-bottom: 1rem;
+}
+.legal-page h3 {
+  font-size: 1.05rem;
+  color: #fff;
+  margin: 1.5rem 0 0.6rem;
+}
+.legal-page p,
+.legal-page li {
+  color: rgba(255, 255, 255, 0.75);
+  line-height: 1.75;
+  font-size: 0.98rem;
+}
+.legal-page p + p {
+  margin-top: 0.9rem;
+}
+.legal-page ul {
+  margin: 0.75rem 0 0;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+.legal-page li + li {
+  margin-top: 0.4rem;
+}
+.legal-page a {
+  color: var(--electric-blue, #F58F7C);
+  text-underline-offset: 2px;
+}
+.legal-page strong {
+  color: #fff;
+}
+.legal-page__contact {
+  margin-top: 1rem;
+  padding: 1.25rem 1.4rem;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+}
+.legal-page__contact p {
+  margin: 0;
+}
+
+/* ── Reduced motion ───────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .pm-credit,
+  .pm-credit::after,
+  .pm-credit *,
+  .pm-credit__px {
+    animation: none !important;
+    transition: none !important;
+  }
+  .map-hint,
+  .form-status.is-visible,
+  .lightbox__img,
+  .lightbox__nav {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MOBILE FRIENDLINESS
+   Bigger touch areas (44px, Apple/Google guidance) without changing
+   how things look: the extra area is invisible padding offset by a
+   negative margin, or a pseudo-element around tiny controls.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Testimonial dots: 8px dots, 44px-tall tap area */
+.testimonials__dot {
+  position: relative;
+}
+.testimonials__dot::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: -18px;
+  bottom: -18px;
+}
+
+/* Footer icons and contact lines */
+.luxury-footer__socials a {
+  display: inline-flex;
+  padding: 12px;
+  margin: -12px;
+}
+.copy-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 768px) {
+  .luxury-footer__links a,
+  .luxury-footer__legal a,
+  .luxury-footer__contact-link,
+  .service-card__cta,
+  .email-link {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    margin-top: -10px;
+    margin-bottom: -10px;
+  }
+  .luxury-footer__legal {
+    gap: 0.75rem 1.5rem;
+  }
+  .gallery__filter {
+    min-height: 40px;
+  }
+  .map-info__close,
+  .project-modal__close,
+  .calc-panel__close,
+  .lightbox__close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Contact cards: the long email address kept the grid from shrinking, so
+   on phones the cards ran ~115px past the right edge and were cut off. */
+.contact__wrapper > *,
+.contact__info > *,
+.contact__card-content {
+  min-width: 0;
+}
+.email-row {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.email-link {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Small phones: icon above the text so numbers and email stay on one line */
+@media (max-width: 480px) {
+  .contact__card:not(.contact__card--map) {
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 1.35rem;
+  }
+  .contact__card-icon {
+    width: 48px;
+    height: 48px;
+    font-size: 1.5rem;
+  }
+  .phone-number {
+    white-space: nowrap;
+  }
+}
+
+/* Workflow steps scroll sideways on phones: let them snap into place */
+@media (max-width: 768px) {
+  .workflow__roadmap {
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  .workflow__step {
+    scroll-snap-align: center;
+  }
+}
+
+/* Hero labels were 8.8–9.6px on phones — nudge them up to stay legible */
+@media (max-width: 768px) {
+  .ch-stat__label { font-size: 0.66rem; }
+  .ch-phase__text,
+  .ch-scroll__text { font-size: 0.66rem; }
+}
+
+/* Coverage map city card: it was taller than the 500px map on phones,
+   so its close button and the booking buttons were cut off. */
+@media (max-width: 600px) {
+  .map-info-panel {
+    width: calc(100% - 1.25rem);
+    max-height: calc(100% - 1.25rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 18px;
+  }
+  .map-info__content {
+    padding: 18px 16px 16px;
+  }
+  .map-info__header {
+    margin-bottom: 14px;
+    padding-right: 48px;
+  }
+  .map-info__title {
+    font-size: 1.5rem;
+  }
+  .map-info__close {
+    top: 12px;
+    right: 12px;
+  }
+  .map-info__stats {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+  }
+  .map-info__stat {
+    flex: 1 1 40%;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .map-info__stat:last-child {
+    flex-basis: 100%;
+  }
+  .map-info__footer {
+    gap: 12px;
+  }
+  .map-info__actions .map-info__btn {
+    flex: 1 1 calc(50% - 4px) !important;
+    min-height: 44px;
+  }
+  .map-info__actions .map-info__btn.btn--primary {
+    flex-basis: 100% !important;
+  }
+}

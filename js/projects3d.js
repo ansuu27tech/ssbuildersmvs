@@ -9,6 +9,11 @@
   const cards = document.querySelectorAll('.project-card');
   if (!cards.length) return;
 
+  // Tilt is a mouse effect: skip it on touch screens and for visitors who
+  // prefer reduced motion.
+  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
   cards.forEach(card => {
     // Add reflection overlay
     const reflection = document.createElement('div');

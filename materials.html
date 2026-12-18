@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-IN">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://formsubmit.co https://www.google.com https://maps.googleapis.com; connect-src 'self' https://formsubmit.co; frame-src https://www.google.com https://www.google.com/maps;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://cdn.jsdelivr.net https://www.google.com https://maps.googleapis.com https://maps.gstatic.com; connect-src 'self' https://formsubmit.co; frame-src https://www.google.com; form-action 'self' https://formsubmit.co; base-uri 'self'; object-src 'none'; manifest-src 'self'; worker-src 'self' blob:; upgrade-insecure-requests">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Construction Materials & Quality | SS BUILDERS MVS</title>
   <meta name="description" content="Discover the premium materials used by SS BUILDERS MVS — from UltraTech cement to Kajaria tiles. Quality brands, superior durability, and expert craftsmanship.">
@@ -66,9 +66,10 @@
         "@id": "https://www.ssbuildersmvs.com/materials.html#itempage",
         "url": "https://www.ssbuildersmvs.com/materials.html",
         "name": "Certified Premium Construction Materials | SS BUILDERS MVS",
-        "description": "Premium certified construction materials used by SS BUILDERS MVS including UltraTech Cement, Tata Tiscon TMT Steel, Kajaria Tiles, Jaquar Bath Fittings, and Asian Paints.",
+        "description": "Premium certified construction materials used by SS BUILDERS MVS including UltraTech Cement, ACC Cement, JSW Steel, Kajaria Tiles, Asian Paints, Saint-Gobain, Havells, Finolex and Astral Pipes.",
         "publisher": {
-          "@type": "ConstructionBusiness",
+          "@type": "Organization",
+          "@id": "https://www.ssbuildersmvs.com/#organization",
           "name": "SS BUILDERS MVS",
           "url": "https://www.ssbuildersmvs.com",
           "telephone": "+917904623519",
@@ -97,22 +98,24 @@
   </script>
 
   <!-- Stylesheets -->
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/animations.css?v=2">
-  <link rel="stylesheet" href="css/sections-v2.css">
-  <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/style.css?v=20261218">
+  <link rel="stylesheet" href="css/animations.css?v=20261218">
+  <link rel="stylesheet" href="css/sections-v2.css?v=20261218">
+  <link rel="stylesheet" href="css/pages.css?v=20261218">
   <!-- cursor.css removed -->
 
-  <link rel="stylesheet" href="css/mobile-perf.css">
+  <link rel="stylesheet" href="css/mobile-perf.css?v=20261218">
 
   <!-- Preconnect -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&text=DESIGNEDVLOPBY%26%20&display=swap">
+  <link rel="stylesheet" href="css/site-polish.css?v=20261218">
 </head>
 <body>
 
-  <a href="#materials-hero" class="skip-link">Skip to main content</a>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
 
   <!-- Page Loader -->
   <div class="loader" id="pageLoader">
@@ -489,6 +492,8 @@
   </section>
 
   <!-- Footer -->
+  </main>
+
   <footer class="luxury-footer" id="footer">
     <div class="luxury-footer__container">
       <div class="luxury-footer__top">
@@ -521,21 +526,35 @@
           <a href="https://instagram.com/ssbuildersmvs" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg></a>
           <a href="https://wa.me/917904623519" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg></a>
         </div>
-        <div class="luxury-footer__copyright">© 2026 SS BUILDERS MVS. All Rights Reserved.</div>
+        <div class="luxury-footer__copyright">© <span data-current-year>2026</span> SS BUILDERS MVS. All Rights Reserved.</div>
+        <nav class="luxury-footer__legal" aria-label="Legal">
+          <a href="privacy.html">Privacy Policy</a>
+          <a href="terms.html">Terms &amp; Conditions</a>
+          <a href="disclaimer.html">Disclaimer</a>
+        </nav>
       </div>
-      <div class="luxury-footer__credit-center"><b>Designed by</b> <a href="https://anasbio.vercel.app/" target="_blank" rel="noopener noreferrer" class="luxury-footer__designer">PIXELMINT STUDIO MVS</a></div>
+      <!-- Site credit: PixelMint Studio MVS keycap -->
+      <div class="pm-credit-row">
+        <a href="https://pixelmintmvs.tech" target="_blank" rel="noopener noreferrer" class="pm-credit" aria-label="Designed and developed by PixelMint Studio MVS (opens in a new tab)">
+          <span class="pm-credit__tile" aria-hidden="true"><svg viewBox="0 0 1025 1036" width="38" height="38" class="pm-credit__mark" focusable="false"><path d="M634 13C633 13,628 15,623 16C618 17,610 19,604 21C599 22,592 24,588 25C585 26,580 28,579 28C577 29,572 30,568 31C564 32,559 34,557 34C555 35,553 36,552 36C550 37,541 40,528 44C526 44,520 46,515 48C510 50,503 52,501 53C498 54,494 55,491 57C489 58,485 59,483 60C478 62,467 66,458 70C453 72,447 74,445 75C437 79,425 84,416 88C412 90,407 92,404 93C388 100,328 132,317 139C315 140,312 142,309 144C306 145,301 148,298 150C295 152,289 156,286 158C278 163,279 162,267 171C251 182,236 194,232 197C231 199,229 200,228 201C220 206,201 224,187 239C171 254,144 287,136 298C134 300,133 302,132 303C131 304,129 306,128 308C126 310,124 314,122 316C116 324,97 354,95 357C94 358,92 362,90 365C88 368,85 373,84 374C81 381,72 396,65 410C62 417,51 442,51 443C51 443,50 445,49 447C48 449,47 452,46 455C45 458,44 461,43 462C42 465,32 493,30 502C25 520,23 529,21 543C19 553,19 554,18 560C18 563,17 566,17 567C17 568,16 572,16 576C11 625,13 670,21 719C23 729,26 742,27 745C27 746,28 750,29 753C31 759,31 763,35 774C38 784,45 806,49 814C50 816,51 819,51 820C51 820,52 822,52 823C53 825,55 828,56 832C60 843,63 849,73 868C78 879,78 880,77 883C77 884,76 888,74 893C73 897,71 904,70 908C69 911,67 917,67 920C66 923,65 927,64 929C64 930,62 934,62 937C60 943,58 951,54 962C53 965,52 970,51 972C44 998,70 1034,89 1023C94 1021,95 1018,99 1008C100 1004,103 996,105 990C107 984,112 968,117 954C122 940,128 922,130 915C132 907,135 900,135 899C136 895,137 895,146 893C150 893,157 891,161 890C165 889,169 889,169 889C174 889,210 878,227 871C244 865,247 864,264 857C278 850,309 834,321 827C322 826,327 823,331 821C339 816,362 801,371 794C375 791,379 788,381 787C383 785,384 784,392 779C403 770,433 743,441 734C442 733,447 728,451 724C471 703,501 669,507 660C508 658,510 655,511 653C513 650,515 647,517 644C527 632,546 603,551 596C552 594,554 590,556 587C561 579,568 568,570 564C571 563,574 557,578 552C581 547,584 540,585 538C591 528,601 508,603 505C603 503,606 497,608 492C610 487,613 482,614 480C614 478,616 475,616 473C618 471,619 468,622 458C631 434,637 414,642 393C648 368,650 358,652 345C652 343,653 339,653 337C654 334,654 332,654 330C654 329,655 325,656 321C657 314,658 301,659 296C659 294,659 291,660 289C662 275,664 220,664 198C663 171,661 135,660 125C659 122,659 119,659 116C657 105,655 84,651 60C650 54,648 43,647 40C647 39,646 35,646 32C644 24,642 14,641 13C640 12,637 12,634 13M486 202C484 203,480 207,477 209C474 212,470 215,469 216C455 227,415 267,398 287C396 289,393 292,391 295C386 300,378 310,374 314C373 316,370 320,367 324C358 334,353 341,350 345C348 348,345 352,344 354C342 357,338 361,336 365C333 368,330 373,329 374C326 378,326 379,318 390C307 406,299 419,296 424C294 427,291 431,290 433C281 447,273 461,268 470C266 473,263 478,261 482C253 495,247 507,239 521C232 535,232 535,229 525C228 521,227 518,227 516C226 515,224 506,222 496C217 477,215 469,212 456C210 452,209 447,209 445C207 439,206 435,205 431C205 429,204 426,204 425C203 424,202 419,201 415C200 410,199 406,198 405C198 401,196 396,196 396C195 396,195 409,196 419C196 423,196 430,197 434C197 439,197 446,198 449C198 452,198 458,199 462C199 471,200 485,201 493C202 497,202 501,202 503C203 508,204 523,205 528C206 531,206 535,206 537C206 539,207 543,207 545C208 547,208 550,208 552C208 554,209 557,209 560C212 576,212 579,208 588C206 591,205 594,205 594C205 595,202 599,199 605C196 611,194 616,194 616C194 618,159 691,157 692C155 694,155 693,151 683C150 680,147 674,146 670C143 662,141 657,133 638C132 635,130 630,129 628C128 626,127 623,126 621C126 619,124 615,122 611C120 607,118 601,117 598C116 595,114 590,113 588C112 585,110 581,110 580C108 575,107 575,107 580C108 581,109 586,109 590C110 594,111 602,113 607C114 613,115 619,115 620C115 622,116 625,117 628C117 630,118 634,118 636C119 638,119 641,120 642C120 643,120 645,121 647C122 656,125 666,126 669C126 671,127 675,128 678C128 680,129 686,131 691C132 695,133 701,134 705C135 708,135 711,136 712C136 713,137 716,138 720C139 723,139 727,140 728C141 733,141 739,139 743C138 748,129 770,127 776C126 778,124 784,122 789C115 805,112 814,106 831C105 835,103 840,102 844C95 863,82 900,80 909C79 912,77 918,76 921C75 924,74 928,74 929C73 930,72 933,72 935C71 938,70 941,70 943C69 945,68 948,68 950C66 954,62 970,61 973C58 986,63 998,71 998C74 998,78 993,78 989C78 989,80 984,82 978C85 972,87 966,88 965C91 957,94 947,96 944C96 942,98 937,100 934C101 930,103 924,105 921C106 918,109 911,111 905C113 900,115 894,116 891C118 888,119 883,121 880C122 877,123 873,124 871C125 868,127 865,127 863C128 861,129 857,131 854C134 846,141 828,143 823C144 820,145 816,146 815C147 812,151 802,155 792C157 785,158 782,159 780C160 779,162 777,166 774C169 772,173 769,175 768C181 763,214 741,221 737C222 736,227 733,232 730C236 727,243 722,247 720C251 717,255 715,256 714C257 714,258 713,260 712C261 711,263 710,264 710C265 708,282 698,298 688C302 685,309 681,314 678C318 675,324 672,327 670C330 669,334 666,337 664C347 658,365 648,377 642C394 633,361 641,340 651C339 651,334 653,331 655C327 656,321 659,318 661C312 663,305 667,295 671C288 675,251 693,243 697C241 698,235 701,231 703C226 706,222 708,220 709C219 710,215 712,211 714C207 716,203 718,203 718C203 718,199 720,195 722C191 724,187 726,185 727C176 733,175 732,181 717C183 712,185 707,186 705C188 701,190 695,195 684C197 680,198 677,198 677C198 676,200 672,204 664C205 661,207 657,208 654C212 646,222 625,226 617C228 613,230 609,231 608C231 607,232 605,233 603C234 601,236 597,238 594C239 590,242 586,243 584C244 582,246 578,247 575C251 568,259 553,260 553C260 552,263 546,274 527C280 515,280 516,287 510C300 501,321 487,325 485C326 484,332 480,340 475C351 467,372 453,397 437C411 428,426 418,433 413C437 411,444 406,449 403C453 401,460 396,465 393C488 380,490 378,472 384C461 388,449 393,444 395C443 396,440 397,439 397C435 399,399 417,391 421C388 423,382 426,378 428C373 430,366 434,362 436C358 438,354 440,354 441C353 441,351 442,350 443C349 443,346 445,344 446C341 447,337 450,335 451C304 468,302 469,308 459C311 454,318 442,320 438C321 436,323 433,324 432C325 430,328 425,332 419C338 408,339 407,346 396C349 392,351 387,352 385C355 381,374 353,377 348C379 345,383 340,386 335C395 323,405 308,409 303C411 301,413 298,414 296C415 295,418 291,420 288C422 286,425 282,426 281C427 279,429 276,431 274C433 272,436 267,438 264C450 250,455 243,461 236C464 232,468 227,469 226C471 223,477 217,483 210C491 200,493 197,486 202" fill-rule="evenodd" class="pm-credit__leaf"/><path d="M831 103C804 103,801 104,796 112C792 118,792 115,792 156C792 203,792 204,805 210C810 212,882 212,887 210C894 207,898 203,900 197C901 193,902 125,901 120C899 113,894 107,888 104C884 102,878 102,831 103" class="pm-credit__px" style="--i:0;--dx:60px;--dy:-90px"/><path d="M916 249C908 250,901 256,898 264C896 269,897 343,899 348C902 355,908 360,916 361C922 362,992 362,996 361C1003 360,1009 356,1012 349L1014 344 1014 305C1014 260,1015 264,1010 258C1008 254,1005 252,1001 250C998 248,925 247,916 249" class="pm-credit__px" style="--i:1;--dx:110px;--dy:-40px"/><path d="M738 303C729 306,723 313,722 322C721 328,721 408,722 411C724 417,730 423,736 425C741 427,825 427,832 426C840 424,845 419,847 412C849 405,849 323,847 317C845 311,840 306,833 304C828 302,744 302,738 303" class="pm-credit__px" style="--i:2;--dx:40px;--dy:-70px"/></svg></span>
+          <span class="pm-credit__text" aria-hidden="true">
+            <span class="pm-credit__eyebrow">Designed &amp; developed by</span>
+            <span class="pm-credit__lockup"><svg viewBox="0 0 674 337" width="72" height="36" class="pm-credit__wordmark" focusable="false"><path d="M3 0C2 1,2 1,2 2C0 5,0 336,1 337C2 338,25 338,26 337C26 336,27 313,27 266C27 206,27 196,27 195C28 194,29 194,35 194C52 193,63 185,66 171C67 165,67 28,66 23C62 12,53 4,42 1C39 1,5 0,3 0M128 0C123 1,122 1,121 1C120 3,121 153,122 158C123 161,124 164,127 168C130 172,130 172,127 175C125 179,123 181,122 186C120 192,120 336,122 337C123 338,146 338,147 337C147 337,147 322,148 263C148 189,148 189,149 187C153 181,161 183,163 190C163 192,164 214,164 264C164 334,164 336,164 337C166 339,189 338,190 337C191 336,191 261,191 212C190 184,190 184,184 176C181 172,181 172,184 168C186 164,188 161,189 157C191 152,191 2,190 1C189 0,166 0,164 1C164 2,164 8,163 78C163 153,163 154,162 156C159 162,152 161,149 156C148 153,148 153,148 78C148 13,147 2,147 1C146 0,141 0,128 0M207 1C206 2,205 336,207 337C208 339,271 338,272 337C273 335,273 316,272 315C271 314,270 314,253 314C237 314,235 313,234 313C233 312,233 186,234 185C235 184,237 184,253 184C274 184,272 185,272 172C272 160,274 161,253 161C238 161,235 161,234 160C233 159,232 27,234 25C234 24,237 24,253 24C265 24,271 23,272 23C273 22,272 1,271 1C270 -1,208 0,207 1M594 0C593 1,593 1,593 12C593 25,591 24,605 24C614 24,615 24,615 25C616 25,616 85,617 180C617 346,617 336,619 337C621 338,641 337,642 337C642 336,642 330,643 309C643 294,643 282,643 281C643 280,643 222,643 152C642 49,643 25,643 25C644 24,645 24,655 24C669 24,668 25,667 12C667 5,667 1,667 1C666 0,597 0,594 0M79 1C78 2,78 336,79 337C80 338,103 338,104 337C105 336,105 3,104 1C103 0,80 0,79 1M287 2C286 3,287 336,288 337C289 338,327 338,328 337C329 336,329 315,328 314C328 314,326 314,321 314C316 314,315 313,315 313C314 312,314 280,314 157C314 51,314 2,314 2C313 0,288 0,287 2M475 2C474 4,475 337,476 338C476 339,500 339,501 338C502 337,502 3,501 1C500 0,476 0,475 2M564 1C557 1,558 -2,558 31C559 66,558 67,554 41C552 31,550 22,547 10C547 7,546 4,546 3C546 1,521 0,518 2C517 3,517 3,517 59C517 90,518 166,518 227C518 324,518 337,519 338C520 339,543 339,544 338C545 337,545 329,544 170C544 117,544 94,544 93C545 93,549 108,554 131C554 134,556 140,557 144C558 150,558 150,558 244C558 323,558 337,559 338C560 339,580 340,583 339C585 338,585 338,584 264C584 224,584 148,584 97C583 2,583 2,582 1C581 1,577 0,564 1M417 2C412 2,407 4,402 7C401 9,401 9,398 7C375 -5,348 5,342 29C341 34,341 335,342 337C343 339,368 339,370 338C370 337,370 313,371 185C371 36,371 32,372 30C375 25,383 24,386 30C387 32,387 45,387 185C387 291,387 337,388 338C388 339,413 339,414 338C414 337,414 307,414 184C414 41,414 32,415 30C418 24,428 25,430 32C430 33,430 87,430 185C431 274,431 337,431 338C432 339,456 339,457 337C458 335,458 29,456 25C452 9,434 -1,417 2M28 25C26 27,27 170,28 171C33 174,40 170,42 164C42 160,42 32,41 30C40 25,30 22,28 25" fill-rule="evenodd"/></svg><svg viewBox="0 0 311 76" width="57.3" height="14" class="pm-credit__subline" focusable="false"><rect width="180" height="76" rx="2" class="pm-credit__pill"/><path d="M22.7 12.2C17 14,14.9 17.7,14.6 26.4C14.3 34.7,16.5 38.2,24.5 42.2C29.1 44.6,30 46,30 50.9C30 57.9,25.3 58.1,24.2 51.1C23.6 46.6,23.2 46.3,19.4 46.3C14.1 46.3,12.7 52,16.2 59.1C20.6 68.2,36.7 66.7,39.5 56.9C42.1 47.4,38.9 39,30.9 34.6C25.4 31.5,24.8 30.7,24.6 26C24.4 21.8,25 20.5,27.3 20.5C29 20.5,30 22.3,30 25.3C30 29.1,30.9 30,34.5 30C38.9 30,39.8 29.1,39.6 24.7C39.3 14.3,32.4 9.2,22.7 12.2M148.6 12.4C145.3 13.6,143.4 15.4,141.9 18.7C140.5 21.9,140.1 52.4,141.5 57.2C144.7 68.8,162.4 67.9,165.8 56C167.2 51.2,166.4 21.2,164.7 18C161.9 12.3,155.4 10.1,148.6 12.4M42.2 13.5C39.6 16.5,41.5 21.1,45.4 21.2C48.9 21.3,48.8 20.1,48.8 42.3C48.8 66,49 66.7,56.3 64C58.5 63.1,58.5 63.4,58.5 42.2C58.5 20.1,58.4 21,61.8 21C65.5 21,67.4 15.4,64.4 13.3C62.5 11.9,43.5 12.1,42.2 13.5M68.8 13.4C67.8 14.5,67.6 53.7,68.5 57.1C71.5 67.7,89.2 67.6,91.9 56.9C92.7 53.8,92.7 16.7,92 14.7C91.3 12.8,90.7 12.5,87.5 12.5C82.5 12.5,82.9 11,82.9 33.5C83 54.8,82.9 55.6,80.5 55.9C77.5 56.2,77.5 56.1,77.5 34.5C77.4 11.3,77.7 12.5,72.8 12.5C70.4 12.5,69.5 12.7,68.8 13.4M98.2 13.2C96.9 14.2,96.4 61.3,97.7 63.3C98.9 65.1,112.2 65.1,115.8 63.4C121.8 60.6,122.7 57,122.3 37.8C121.8 14.1,120.7 12.5,105.9 12.5C100.9 12.5,98.9 12.7,98.2 13.2M127.7 13.2C125.7 14.7,125.6 61.4,127.7 63.4C128.9 64.6,134.3 64.6,135.2 63.4C136.7 61.4,136.7 16,135.2 13.6C134.3 12.3,129.4 12,127.7 13.2M151.5 21.4C150.1 22.5,149.6 52.1,150.9 54.4C151.7 55.8,154.5 55.9,155.6 54.7C157 53,156.5 22.6,155.1 21.5C153.6 20.3,152.9 20.3,151.5 21.4M107.5 22.5C106.7 24,106.8 53.8,107.5 54.8C108.4 55.8,110.3 55.7,111.5 54.5C113.2 52.8,112.8 23.9,111.1 22.5C109.5 21.2,108.2 21.2,107.5 22.5" fill-rule="evenodd" class="pm-credit__knockout"/><path d="M291.5 14.5C285 16.4,280.9 22.9,281.7 30.1C282.3 36,285.5 39.6,294.2 44C302.3 48.1,304.4 52,300.5 55.8C297.2 59,290 56.6,290 52.4C290 50.5,288.9 49.6,286.1 49.3C281.2 48.8,280 50.1,281 54.7C284.5 71.7,311.7 68.5,311.7 51.2C311.7 44.2,309.2 41,299.9 36.1C290.9 31.3,288.8 27.6,292.7 23.7C295.6 20.8,300.5 22,301.8 25.9C303.7 31.7,311.8 30.5,310.6 24.7C309 16.7,300 11.9,291.5 14.5M205.9 15C204.8 15.7,204.5 63.3,205.6 64.4C205.9 64.7,207.6 65,209.6 65C214.2 65,214.2 65.2,213.8 51C213.3 36.1,214.2 34.4,217 44.8C218.5 50.3,218.8 50.8,221 51.3C223.2 51.9,224.6 50.6,225.8 46.5C229.1 35.6,229.4 35.9,229.6 51.3C229.8 65.9,229.4 65,234.5 65C239.4 65,239 67,239 40C239 13.1,239.3 14.9,234.7 14.6C228.9 14.3,226.8 17.5,223.3 32.5C222.2 37.1,221.1 35.6,218.2 25.1C215.4 14.8,215.1 14.5,210.1 14.5C208.2 14.5,206.4 14.8,205.9 15M244.7 15.3C244.3 15.8,244 16.6,244.2 17.2C244.3 17.8,245.4 22.8,246.7 28.3C247.9 33.8,250.2 44,251.7 51C254.9 65.8,254.3 65,260.8 65C266.4 65,266.5 64.9,267.8 58.3C268.2 55.8,270.4 45.6,272.6 35.6C277.4 13.1,277.5 14.5,271.8 14.5C267.9 14.5,267.8 14.6,264.7 30.3C260.5 51.7,260.5 51.7,256.2 27.7C254.3 16.6,254 15.6,252.2 15C250.1 14.2,245.7 14.4,244.7 15.3" fill-rule="evenodd"/></svg></span>
+          </span>
+          <span class="pm-credit__key" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="square" stroke-linejoin="miter" focusable="false"><path d="M7 17L17 7" vector-effect="non-scaling-stroke"/><path d="M8 7h9v9" vector-effect="non-scaling-stroke"/></svg></span>
+        </a>
+      </div>
     </div>
   </footer>
-  </main>
 
   <!-- Scripts -->
-  <script src="https://unpkg.com/lenis@1.1.14/dist/lenis.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <script src="js/main.js"></script>
-  <script src="js/animations.js?v=2"></script>
+  <script src="https://unpkg.com/lenis@1.1.14/dist/lenis.min.js" integrity="sha384-O55L/6rhHr9CFvrxqv5luxOCcmVaBmETbZbJDP+Do8T0pztTACsFBD/IXCNkj7DV" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d" crossorigin="anonymous"></script>
+  <script src="js/main.js?v=20261218"></script>
+  <script src="js/animations.js?v=20261218"></script>
   <!-- Removed custom cursor -->
-  <script src="js/components.js"></script>
-  <script src="js/pages.js"></script>
+  <script src="js/components.js?v=20261218"></script>
+  <script src="js/pages.js?v=20261218"></script>
 </body>
 </html>

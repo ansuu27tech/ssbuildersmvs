@@ -28,7 +28,15 @@
   camera.position.set(6, 4, 8);
   camera.lookAt(0, 1.5, 0);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  } catch (err) {
+    // No WebGL on this device: leave the contact cards as they are
+    container.remove();
+    return;
+  }
+  container.setAttribute('aria-hidden', 'true');
   renderer.setSize(container.clientWidth, 250);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;

@@ -6,167 +6,238 @@ if ('scrollRestoration' in history) {
   history.scrollRestoration = 'manual';
 }
 
+// ── Shared site helpers (used by every page script) ────────────
+var SSB = window.SSB = window.SSB || {};
+SSB.prefersReducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+SSB.lenis = null;
+
+/** Height of the fixed navbar, used as the scroll offset for anchors. */
+SSB.navOffset = function () {
+  var nav = document.querySelector('.navbar');
+  return nav ? nav.offsetHeight : 80;
+};
+
+/**
+ * Scroll to a number (px), an element or a selector. Goes through Lenis when it
+ * is running, so smooth scrolling never fights the native scroll.
+ */
+SSB.scrollTo = function (target, opts) {
+  opts = opts || {};
+  var top;
+  if (typeof target === 'number') {
+    top = target;
+  } else {
+    var el = typeof target === 'string' ? document.querySelector(target) : target;
+    if (!el) return;
+    var offset = opts.offset != null ? opts.offset : SSB.navOffset();
+    if (opts.center) {
+      var r = el.getBoundingClientRect();
+      top = r.top + window.scrollY - (window.innerHeight - r.height) / 2;
+    } else {
+      top = el.getBoundingClientRect().top + window.scrollY - offset;
+    }
+  }
+  top = Math.max(0, top);
+  if (SSB.lenis) {
+    SSB.lenis.scrollTo(top, { duration: opts.duration || 1.4, force: true });
+  } else {
+    window.scrollTo({ top: top, behavior: SSB.prefersReducedMotion ? 'auto' : 'smooth' });
+  }
+};
+
 // ── BFCache / Back-Navigation Restoration Handler ──────────────
 // On bfcache restore, just refresh ScrollTrigger positions.
 // Do NOT re-create animations — once:true must stay respected.
-window.addEventListener('pageshow', function(event) {
-  if (event.persisted && typeof ScrollTrigger !== 'undefined') {
-    ScrollTrigger.refresh(true);
-  }
+window.addEventListener('pageshow', function (event) {
+  if (!event.persisted) return;
+  if (typeof ScrollTrigger !== 'undefined') ScrollTrigger.refresh(true);
+  if (SSB.lenis) SSB.lenis.start();
+  document.body.style.overflow = '';
 });
 
-
-
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
   // ── Accessibility: Mark decorative SVG icons as aria-hidden ──
-  document.querySelectorAll('.navbar__link svg, .quick-action__btn svg, .service-card svg, .footer svg, .btn svg, .feature-card svg')
-    .forEach(function(svg) { svg.setAttribute('aria-hidden', 'true'); });
+  document.querySelectorAll('.navbar__link svg, .quick-action svg, .service-card svg, .luxury-footer svg, .btn svg, .feature-card svg, .bento-card svg')
+    .forEach(function (svg) { svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false'); });
 
-  // Declare lenis early so all closures can reference it safely
-  var lenis;
+  // ── Footer year stays current without a redeploy ──
+  document.querySelectorAll('[data-current-year]').forEach(function (el) {
+    el.textContent = String(new Date().getFullYear());
+  });
+
+  /**
+   * Builds every scroll animation once the page is visible. Declared as a
+   * function statement so it exists before the loader logic below calls it.
+   * Runs once per page load: ScrollTriggers created by other modules
+   * (hero pin, About 3D, parallax) are kept, not killed.
+   */
+  function initAnimations() {
+    // Each module starts on its own, so a failure in one (for example a rare
+    // ScrollTrigger timing race) never stops the others from initialising.
+    function safely(name, fn) {
+      if (typeof fn !== 'function') return;
+      try { fn(); } catch (e) { console.error('[' + name + '] init failed:', e); }
+    }
+    // The hero pin must exist first: every trigger below it depends on its spacer.
+    safely('hero', window.initHeroCinematicGSAP);
+    safely('animations', typeof initGSAPAnimations === 'function' ? initGSAPAnimations : null);
+    safely('components', typeof initComponents === 'function' ? initComponents : null);
+    safely('pages', window.initPagesAnimations);
+    safely('kitchen', window.initKitchenSequence);
+
+    // Refresh after lazy-loaded images settle so trigger positions stay exact
+    if (typeof ScrollTrigger !== 'undefined') {
+      var refresh = function () {
+        try { ScrollTrigger.refresh(); } catch (e) { console.error('ScrollTrigger refresh failed:', e); }
+      };
+      safely('sort', function () { ScrollTrigger.sort(); });
+      refresh();
+      setTimeout(refresh, 600);
+      window.addEventListener('load', refresh, { once: true });
+    }
+  }
+  window.initAnimations = initAnimations;
+
+  var _animationsInitCalled = false;
+  function startAnimationsOnce() {
+    if (_animationsInitCalled) return;
+    _animationsInitCalled = true;
+    var run = function () {
+      try { initAnimations(); } catch (e) { console.error('Animation init error:', e); }
+    };
+    if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
+      run();
+    } else {
+      // CDN scripts can lag behind; give them a moment before falling back
+      setTimeout(run, 500);
+    }
+  }
 
   function handleHashNavigation() {
-    if (window.location.hash) {
-      try {
-        var target = document.querySelector(window.location.hash);
-        if (target) {
-          setTimeout(function() {
-            var navbar = document.querySelector('.navbar');
-            var offset = navbar ? navbar.offsetHeight : 80;
-            if (typeof lenis !== 'undefined' && lenis) {
-              lenis.scrollTo(target, { offset: -offset, duration: 1.5 });
-            } else {
-              var top = target.getBoundingClientRect().top + window.scrollY - offset;
-              window.scrollTo({ top: top, behavior: 'smooth' });
-            }
-          }, 100);
-        }
-      } catch (e) {}
-    }
+    if (!window.location.hash || window.location.hash.length < 2) return;
+    var target;
+    try { target = document.querySelector(window.location.hash); } catch (e) { return; }
+    if (!target) return;
+    setTimeout(function () {
+      if (window.location.hash === '#hero' || window.location.hash === '#top') {
+        SSB.scrollTo(0);
+      } else {
+        SSB.scrollTo(target, { duration: 1.5 });
+      }
+    }, 150);
   }
 
   // ── Page Loader ──────────────────────────────────────────────
   var loader = document.querySelector('.loader');
-  var _animationsInitCalled = false;
   if (loader) {
-    var hideLoader = function() {
-      if (!loader.classList.contains('hidden')) {
-        loader.classList.add('hidden');
-        document.body.style.overflow = '';
-        if (!_animationsInitCalled) {
-          _animationsInitCalled = true;
-          // Ensure GSAP is loaded before initializing
-          if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
-            try { initAnimations(); } catch (e) { console.error('Animation init error:', e); }
-          } else {
-            // Wait a bit more for CDN scripts
-            setTimeout(function() {
-              try { initAnimations(); } catch (e) { console.error('Delayed animation init error:', e); }
-            }, 500);
-          }
-        }
-        try { handleHashNavigation(); } catch (e) { console.error('Hash nav error:', e); }
-      }
+    var hideLoader = function () {
+      if (loader.classList.contains('hidden')) return;
+      loader.classList.add('hidden');
+      loader.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      startAnimationsOnce();
+      try { handleHashNavigation(); } catch (e) { console.error('Hash nav error:', e); }
     };
 
     if (document.readyState === 'complete') {
       setTimeout(hideLoader, 100);
     } else {
-      var loaderDelay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 100 : 800;
-      window.addEventListener('load', function() { setTimeout(hideLoader, loaderDelay); });
+      var loaderDelay = SSB.prefersReducedMotion ? 100 : 600;
+      window.addEventListener('load', function () { setTimeout(hideLoader, loaderDelay); });
     }
-
-    // Safety fallback
+    // Safety fallback: never hold the visitor behind the loader on slow networks
     setTimeout(hideLoader, 2500);
   } else {
-    // If no loader, still handle hash navigation and initialize animations safely
-    if (!_animationsInitCalled) {
-      _animationsInitCalled = true;
-      if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
-        try { initAnimations(); } catch (e) { console.error('Animation init error:', e); }
-      } else {
-        setTimeout(function() {
-          try { initAnimations(); } catch (e) { console.error('Delayed animation init error:', e); }
-        }, 500);
-      }
-    }
+    startAnimationsOnce();
     try { handleHashNavigation(); } catch (e) { console.error('Hash nav error:', e); }
   }
 
-  // ── Lenis Smooth Scroll (disabled on mobile to prevent touch conflicts) ──
-  var isMobile = window.innerWidth <= 768 || 'ontouchstart' in window;
-  if (!isMobile) {
+  // ── Lenis Smooth Scroll ──────────────────────────────────────
+  // Off on touch devices (native momentum is better there) and for
+  // visitors who ask for reduced motion.
+  var isTouch = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 768;
+  if (!isTouch && !SSB.prefersReducedMotion && typeof Lenis !== 'undefined') {
     try {
-      lenis = new Lenis({
+      SSB.lenis = new Lenis({
         duration: 1.2,
-        easing: function(t) { return Math.min(1, 1.001 - Math.pow(2, -10 * t)); },
+        easing: function (t) { return Math.min(1, 1.001 - Math.pow(2, -10 * t)); },
         orientation: 'vertical',
         smoothWheel: true,
       });
 
-      // Sync Lenis with GSAP ScrollTrigger
       if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
-        lenis.on('scroll', ScrollTrigger.update);
-        gsap.ticker.add(function(time) {
-          lenis.raf(time * 1000);
-        });
-        gsap.ticker.lagSmoothing(0, 0);
+        SSB.lenis.on('scroll', ScrollTrigger.update);
+        gsap.ticker.add(function (time) { SSB.lenis.raf(time * 1000); });
+        gsap.ticker.lagSmoothing(0);
       } else {
-        function raf(time) {
-          lenis.raf(time);
+        var raf = function (time) {
+          SSB.lenis.raf(time);
           requestAnimationFrame(raf);
-        }
+        };
         requestAnimationFrame(raf);
       }
-    } catch(e) {
-      console.warn('Lenis not loaded, using native scroll');
+    } catch (e) {
+      SSB.lenis = null;
+      console.warn('Lenis unavailable, using native scroll');
     }
   }
 
   // ── Navbar ───────────────────────────────────────────────────
   var navbar = document.querySelector('.navbar');
+  var navInner = navbar ? navbar.querySelector('.navbar__inner') : null;
   var navToggle = document.querySelector('.navbar__toggle');
   var mobileMenu = document.querySelector('.navbar__mobile-menu');
+  var mobileOverlay = document.querySelector('.navbar__mobile-overlay');
   var navLinks = document.querySelectorAll('.navbar__link');
-  var mobileLinks = mobileMenu ? mobileMenu.querySelectorAll('.navbar__link') : [];
-  var logo = document.querySelector('.navbar__logo');
-  var skipLink = document.querySelector('.skip-link');
 
-  // Navbar scroll background change
   function handleNavScroll() {
     if (!navbar) return;
-    if (window.scrollY > 50) {
-      navbar.classList.add('scrolled');
-    } else {
-      navbar.classList.remove('scrolled');
-    }
+    navbar.classList.toggle('scrolled', window.scrollY > 50);
   }
   handleNavScroll();
+
+  /**
+   * Collapse the desktop links into the menu button whenever they would not
+   * fit on one line (any page, any width, any font), instead of letting them
+   * run off the edge of the screen.
+   */
+  function updateNavCollapse() {
+    if (!navbar || !navInner) return;
+    navbar.classList.remove('navbar--collapsed');
+    var overflowing = navInner.scrollWidth > navInner.clientWidth + 1;
+    navbar.classList.toggle('navbar--collapsed', overflowing);
+    if (!overflowing && window.innerWidth > 850 && mobileMenu && mobileMenu.classList.contains('open')) {
+      closeMobileMenu(false);
+    }
+  }
+  updateNavCollapse();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateNavCollapse);
+  var navResizeTimer;
+  window.addEventListener('resize', function () {
+    clearTimeout(navResizeTimer);
+    navResizeTimer = setTimeout(updateNavCollapse, 120);
+  });
 
   // Active section highlighting (accounts for pinned containers)
   var sections = document.querySelectorAll('section[id]');
   function highlightNav() {
-    var scrollY = window.scrollY + 200;
+    if (!sections.length) return;
+    var scrollPos = window.scrollY + 200;
     var currentId = '';
-
-    sections.forEach(function(section) {
+    sections.forEach(function (section) {
       var el = section.closest('.pin-spacer') || section;
       var top = el.offsetTop;
-      var height = el.offsetHeight;
-      if (scrollY >= top && scrollY < top + height) {
+      if (scrollPos >= top && scrollPos < top + el.offsetHeight) {
         currentId = section.getAttribute('id');
       }
     });
-
-    if (currentId) {
-      navLinks.forEach(function(link) {
-        if (link.getAttribute('href') === '#' + currentId) {
-          link.classList.add('active');
-        } else {
-          link.classList.remove('active');
-        }
-      });
-    }
+    if (!currentId) return;
+    navLinks.forEach(function (link) {
+      var isActive = link.getAttribute('href') === '#' + currentId;
+      link.classList.toggle('active', isActive);
+      if (isActive) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
   }
 
   // Smooth scroll to section (handles both anchor links and page links)
@@ -174,269 +245,184 @@ document.addEventListener('DOMContentLoaded', function() {
     var href = this.getAttribute('href');
     if (!href) return;
 
-    // Close mobile menu first if open
     if (mobileMenu && mobileMenu.classList.contains('open')) {
-      closeMobileMenu();
+      closeMobileMenu(false);
     }
 
-    // External page links (e.g., kitchen.html, gallery.html) - let browser navigate
-    if (!href.startsWith('#')) {
+    // Links to other pages (kitchen.html, index.html#contact…) navigate normally
+    if (href.charAt(0) !== '#') {
       document.body.style.overflow = '';
       return;
     }
 
     e.preventDefault();
-
-    // Direct scroll to top / hero
     if (href === '#hero' || href === '#top') {
-      if (typeof lenis !== 'undefined' && lenis) {
-        lenis.scrollTo(0, { duration: 1.2 });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-      return;
+      SSB.scrollTo(0, { duration: 1.2 });
+    } else {
+      SSB.scrollTo(href, { duration: 1.5 });
     }
-
-    var target = document.querySelector(href);
-    if (target) {
-      var offset = navbar ? navbar.offsetHeight : 80;
-      var top = target.getBoundingClientRect().top + window.scrollY - offset;
-      if (typeof lenis !== 'undefined' && lenis) {
-        lenis.scrollTo(top, { duration: 1.5 });
-      } else {
-        window.scrollTo({ top: top, behavior: 'smooth' });
-      }
-    }
+    if (history.replaceState) history.replaceState(null, '', href);
   }
 
-  navLinks.forEach(function(link) { link.addEventListener('click', scrollToSection); });
-  mobileLinks.forEach(function(link) { link.addEventListener('click', scrollToSection); });
+  navLinks.forEach(function (link) { link.addEventListener('click', scrollToSection); });
 
-  // Mobile CTA buttons (Get Free Quote etc.)
-  var mobileCTAs = mobileMenu ? mobileMenu.querySelectorAll('.navbar__cta') : [];
-  mobileCTAs.forEach(function(cta) { cta.addEventListener('click', scrollToSection); });
+  // ── Mobile menu ─────────────────────────────────────────────
+  var lastFocused = null;
 
-  // Mobile menu toggle
-  var mobileOverlay = document.querySelector('.navbar__mobile-overlay');
+  function openMobileMenu() {
+    if (!mobileMenu || !navToggle) return;
+    lastFocused = document.activeElement;
+    navToggle.classList.add('active');
+    navToggle.setAttribute('aria-expanded', 'true');
+    navToggle.setAttribute('aria-label', 'Close navigation menu');
+    mobileMenu.classList.add('open');
+    if (mobileOverlay) mobileOverlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    if (SSB.lenis) SSB.lenis.stop();
+    var firstLink = mobileMenu.querySelector('a');
+    if (firstLink) setTimeout(function () { firstLink.focus({ preventScroll: true }); }, 50);
+  }
 
-  function closeMobileMenu() {
+  function closeMobileMenu(restoreFocus) {
     if (navToggle) {
       navToggle.classList.remove('active');
       navToggle.setAttribute('aria-expanded', 'false');
+      navToggle.setAttribute('aria-label', 'Open navigation menu');
     }
     if (mobileMenu) mobileMenu.classList.remove('open');
     if (mobileOverlay) mobileOverlay.classList.remove('open');
     document.body.style.overflow = '';
+    if (SSB.lenis) SSB.lenis.start();
+    if (restoreFocus !== false) {
+      // Back to whatever opened the menu (Safari doesn't focus buttons on
+      // click, so fall back to the menu button itself)
+      var target = lastFocused && lastFocused !== document.body && document.contains(lastFocused) ? lastFocused : navToggle;
+      if (target && target.focus) target.focus({ preventScroll: true });
+    }
   }
 
-  if (mobileOverlay) {
-    mobileOverlay.addEventListener('click', closeMobileMenu);
-  }
+  if (mobileOverlay) mobileOverlay.addEventListener('click', function () { closeMobileMenu(); });
 
   if (navToggle) {
-    navToggle.addEventListener('click', function() {
-      var isOpen = navToggle.classList.toggle('active');
-      if (mobileMenu) mobileMenu.classList.toggle('open');
-      if (mobileOverlay) mobileOverlay.classList.toggle('open');
-      document.body.style.overflow = isOpen ? 'hidden' : '';
-      navToggle.setAttribute('aria-expanded', isOpen.toString());
-      
-      // Focus trap basic setup
-      if (isOpen && mobileMenu) {
-        var firstLink = mobileMenu.querySelector('a');
-        if (firstLink) firstLink.focus();
-      }
+    navToggle.setAttribute('aria-label', 'Open navigation menu');
+    navToggle.addEventListener('click', function () {
+      if (mobileMenu && mobileMenu.classList.contains('open')) closeMobileMenu();
+      else openMobileMenu();
     });
   }
 
+  // Escape closes the menu; Tab stays inside it while it is open
+  document.addEventListener('keydown', function (e) {
+    if (!mobileMenu || !mobileMenu.classList.contains('open')) return;
+    if (e.key === 'Escape') {
+      closeMobileMenu();
+      return;
+    }
+    if (e.key === 'Tab') {
+      var focusables = [navToggle].concat(Array.prototype.slice.call(mobileMenu.querySelectorAll('a, button')));
+      var first = focusables[0];
+      var last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+
+  // ── Scroll progress bar ─────────────────────────────────────
   var scrollProgress = document.querySelector('.scroll-progress');
   function updateScrollProgress() {
     if (!scrollProgress) return;
-    var scrolled = window.scrollY;
     var maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-    var progress = scrolled / maxScroll;
+    var progress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
     scrollProgress.style.transform = 'scaleX(' + progress + ')';
   }
 
-  // ── Back to Top ──────────────────────────────────────────────
+  // ── Back to Top (legacy button, if a page still has one) ────
   var backToTop = document.querySelector('.back-to-top');
   function updateBackToTop() {
     if (!backToTop) return;
-    if (window.scrollY > 600) {
-      backToTop.classList.add('visible');
-    } else {
-      backToTop.classList.remove('visible');
-    }
+    backToTop.classList.toggle('visible', window.scrollY > 600);
+  }
+  if (backToTop) {
+    backToTop.addEventListener('click', function () { SSB.scrollTo(0, { duration: 2 }); });
   }
 
   // ── Centralized Scroll Listener (rAF) ────────────────────────
-  var isScrolling = false;
-  window.addEventListener('scroll', function() {
-    if (!isScrolling) {
-      window.requestAnimationFrame(function() {
-        handleNavScroll();
-        highlightNav();
-        updateScrollProgress();
-        updateBackToTop();
-        isScrolling = false;
-      });
-      isScrolling = true;
-    }
-  }, { passive: true });
-
-  if (backToTop) {
-    backToTop.addEventListener('click', function() {
-      if (lenis) {
-        lenis.scrollTo(0, { duration: 2 });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+  var scrollTicking = false;
+  window.addEventListener('scroll', function () {
+    if (scrollTicking) return;
+    scrollTicking = true;
+    window.requestAnimationFrame(function () {
+      handleNavScroll();
+      highlightNav();
+      updateScrollProgress();
+      updateBackToTop();
+      scrollTicking = false;
     });
-  }
+  }, { passive: true });
+  updateScrollProgress();
+
+  var canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   // ── Magnetic Buttons ─────────────────────────────────────────
-  var magneticBtns = document.querySelectorAll('.magnetic-wrap');
-  magneticBtns.forEach(function(wrap) {
-    var btn = wrap.querySelector('.btn');
-    if (!btn || window.innerWidth <= 768) return;
-
-    wrap.addEventListener('mousemove', function(e) {
-      var rect = wrap.getBoundingClientRect();
-      var x = e.clientX - rect.left - rect.width / 2;
-      var y = e.clientY - rect.top - rect.height / 2;
-      btn.style.transform = 'translate(' + (x * 0.3) + 'px, ' + (y * 0.3) + 'px)';
+  if (canHover && !SSB.prefersReducedMotion) {
+    document.querySelectorAll('.magnetic-wrap').forEach(function (wrap) {
+      var btn = wrap.querySelector('.btn');
+      if (!btn) return;
+      wrap.addEventListener('mousemove', function (e) {
+        var rect = wrap.getBoundingClientRect();
+        var x = e.clientX - rect.left - rect.width / 2;
+        var y = e.clientY - rect.top - rect.height / 2;
+        btn.style.transform = 'translate(' + (x * 0.3) + 'px, ' + (y * 0.3) + 'px)';
+      });
+      wrap.addEventListener('mouseleave', function () {
+        btn.style.transition = 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
+        btn.style.transform = 'translate(0, 0)';
+        setTimeout(function () { btn.style.transition = ''; }, 400);
+      });
     });
-
-    wrap.addEventListener('mouseleave', function() {
-      btn.style.transform = 'translate(0, 0)';
-      btn.style.transition = 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
-      setTimeout(function() {
-        btn.style.transition = '';
-      }, 400);
-    });
-  });
+  }
 
   // ── Service Card Mouse Glow ──────────────────────────────────
-  var serviceCards = document.querySelectorAll('.service-card');
-  serviceCards.forEach(function(card) {
-    var glow = card.querySelector('.service-card__glow');
-    if (!glow) return;
-
-    card.addEventListener('mousemove', function(e) {
-      var rect = card.getBoundingClientRect();
-      glow.style.left = (e.clientX - rect.left) + 'px';
-      glow.style.top = (e.clientY - rect.top) + 'px';
+  if (canHover) {
+    document.querySelectorAll('.service-card').forEach(function (card) {
+      var glow = card.querySelector('.service-card__glow');
+      if (!glow) return;
+      card.addEventListener('mousemove', function (e) {
+        var rect = card.getBoundingClientRect();
+        glow.style.left = (e.clientX - rect.left) + 'px';
+        glow.style.top = (e.clientY - rect.top) + 'px';
+      });
     });
-  });
+  }
 
   // ── 3D Card Tilt Effect ──────────────────────────────────────
-  var tiltCards = document.querySelectorAll('.feature-card, .leader-card');
-  tiltCards.forEach(function(card) {
-    if (window.innerWidth <= 768) return;
-
-    card.addEventListener('mousemove', function(e) {
-      var rect = card.getBoundingClientRect();
-      var x = (e.clientX - rect.left) / rect.width;
-      var y = (e.clientY - rect.top) / rect.height;
-      var tiltX = (y - 0.5) * 8;
-      var tiltY = (x - 0.5) * -8;
-      card.style.transform = 'perspective(1000px) rotateX(' + tiltX + 'deg) rotateY(' + tiltY + 'deg) translateY(-4px)';
+  if (canHover && !SSB.prefersReducedMotion) {
+    document.querySelectorAll('.feature-card, .leader-card').forEach(function (card) {
+      var frame = null;
+      card.addEventListener('mousemove', function (e) {
+        if (frame) return;
+        frame = requestAnimationFrame(function () {
+          frame = null;
+          var rect = card.getBoundingClientRect();
+          var x = (e.clientX - rect.left) / rect.width;
+          var y = (e.clientY - rect.top) / rect.height;
+          card.style.transform = 'perspective(1000px) rotateX(' + ((y - 0.5) * 8) + 'deg) rotateY(' + ((x - 0.5) * -8) + 'deg) translateY(-4px)';
+        });
+      });
+      card.addEventListener('mouseleave', function () {
+        if (frame) { cancelAnimationFrame(frame); frame = null; }
+        card.style.transition = 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)';
+        card.style.transform = '';
+        setTimeout(function () { card.style.transition = ''; }, 600);
+      });
     });
-
-    card.addEventListener('mouseleave', function() {
-      card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) translateY(0)';
-      card.style.transition = 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)';
-      setTimeout(function() {
-        card.style.transition = '';
-      }, 600);
-    });
-  });
-
-  // ── Blueprint SVG Overlay (Hero) ─────────────────────────────
-  function createBlueprintGrid() {
-    var container = document.querySelector('.hero__blueprint');
-    if (!container) return;
-
-    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 1920 1080');
-    svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
-
-    // Horizontal lines
-    for (var i = 0; i < 20; i++) {
-      var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      line.setAttribute('x1', '0');
-      line.setAttribute('y1', i * 60);
-      line.setAttribute('x2', '1920');
-      line.setAttribute('y2', i * 60);
-      line.style.animationDelay = (i * 0.15) + 's';
-      svg.appendChild(line);
-    }
-
-    // Vertical lines
-    for (var j = 0; j < 35; j++) {
-      var vline = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      vline.setAttribute('x1', j * 60);
-      vline.setAttribute('y1', '0');
-      vline.setAttribute('x2', j * 60);
-      vline.setAttribute('y2', '1080');
-      vline.style.animationDelay = (j * 0.1 + 0.5) + 's';
-      svg.appendChild(vline);
-    }
-
-    container.appendChild(svg);
   }
-  createBlueprintGrid();
-
-  // ── Initialize animations (called after loader) ──────────────
-  // This is the global initAnimations function, safe to call multiple times
-  window.initAnimations = function initAnimations() {
-    // Kill all existing ScrollTriggers before re-creating
-    if (typeof ScrollTrigger !== 'undefined') {
-      ScrollTrigger.getAll().forEach(function(st) { st.kill(); });
-    }
-
-    if (typeof initGSAPAnimations === 'function') {
-      initGSAPAnimations();
-    }
-    if (typeof initComponents === 'function') {
-      initComponents();
-    }
-    if (typeof initPagesAnimations === 'function') {
-      initPagesAnimations();
-    }
-    
-    // Re-initialize the cinematic hero (fixes initial load and back-nav)
-    if (typeof window.initHeroCinematicGSAP === 'function') {
-      window.initHeroCinematicGSAP();
-    }
-
-    // Re-initialize kitchen scroll sequence if present
-    if (typeof window.initKitchenSequence === 'function') {
-      window.initKitchenSequence();
-    }
-
-    // Force ScrollTrigger to refresh after a short delay to account for lazy-loaded images
-    if (typeof ScrollTrigger !== 'undefined') {
-      setTimeout(function() { ScrollTrigger.refresh(true); }, 500);
-      setTimeout(function() { ScrollTrigger.refresh(true); }, 1500);
-    }
-  };
-
-  // Make initAnimations available globally for the first call from hideLoader
-  // (the function is already assigned to window above)
 
   // ── Visibility Change Handler ────────────────────────────────
-  // When user tabs back to the page, refresh ScrollTrigger positions
-  document.addEventListener('visibilitychange', function() {
+  // When the visitor returns to the tab, re-measure trigger positions
+  document.addEventListener('visibilitychange', function () {
     if (!document.hidden && typeof ScrollTrigger !== 'undefined') {
-      ScrollTrigger.refresh(true);
-    }
-  });
-
-  // Lenis restart on pageshow
-  window.addEventListener('pageshow', function(event) {
-    if (event.persisted && typeof lenis !== 'undefined' && lenis) {
-      lenis.start();
+      ScrollTrigger.refresh();
     }
   });
 });

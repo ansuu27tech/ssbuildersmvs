@@ -13,16 +13,35 @@
   const isMobile = window.innerWidth <= 768 || ('ontouchstart' in window && window.innerWidth <= 1024);
   if (isMobile) return;
 
-  // Create canvas container
+  const intro = section.querySelector('.story__intro');
+  if (!intro) return;
+
+  // Build the scene only when the section is close, so the page's first
+  // load isn't competing with a second WebGL context.
+  const nearObserver = new IntersectionObserver((entries) => {
+    if (!entries[0].isIntersecting) return;
+    nearObserver.disconnect();
+    try {
+      build();
+    } catch (err) {
+      // No WebGL: the section simply shows without the decorative model
+      const stale = document.getElementById('about-3d');
+      if (stale) stale.remove();
+      console.warn('About 3D skipped:', err && err.message);
+    }
+  }, { rootMargin: '400px 0px' });
+  nearObserver.observe(section);
+
+  function build() {
+  // Canvas container — sits behind the text (z-index 0; text is lifted to
+  // z-index 1 in site-polish.css) so the wireframe never covers the copy.
   const container = document.createElement('div');
   container.id = 'about-3d';
-  container.style.cssText = 'position:absolute;top:0;right:0;width:40%;height:100%;pointer-events:none;z-index:1;opacity:0.5;';
-  
-  const intro = section.querySelector('.story__intro');
-  if (intro) {
-    intro.style.position = 'relative';
-    intro.appendChild(container);
-  } else return;
+  container.setAttribute('aria-hidden', 'true');
+  container.style.cssText = 'position:absolute;top:0;right:0;width:40%;height:100%;pointer-events:none;z-index:0;opacity:0.5;';
+  intro.style.position = 'relative';
+  intro.classList.add('story__intro--has-3d');
+  intro.appendChild(container);
 
   // Scene
   const scene = new THREE.Scene();
@@ -97,6 +116,7 @@
   observer.observe(container);
 
   if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
+    gsap.registerPlugin(ScrollTrigger);
     ScrollTrigger.create({
       trigger: section,
       start: 'top 80%',
@@ -154,4 +174,5 @@
     camera.updateProjectionMatrix();
     renderer.setSize(container.clientWidth, container.clientHeight);
   });
+  } // end build()
 })();

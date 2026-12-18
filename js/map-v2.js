@@ -1,6 +1,14 @@
 /**
  * Ultimate Premium Interactive Service Coverage Map
  * SS BUILDERS MVS
+ *
+ * - The WebGL scene is built lazily (idle time on desktop, near the viewport
+ *   on phones) and only renders while the map is actually on screen.
+ * - Page scrolling is never trapped: wheel-zoom needs Ctrl/⌘ (or a trackpad
+ *   pinch); on touch screens vertical swipes scroll the page, sideways drags
+ *   rotate and two fingers zoom.
+ * - Without WebGL, or if a CDN script fails, a static map image and the city
+ *   details panel still work.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -10,22 +18,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (!container || !canvas || !uiLayer) return;
 
-  const IS_MOBILE = window.innerWidth <= 768 || ('ontouchstart' in window && window.innerWidth <= 1024);
-
-  // Mobile: lazy-initialize 3D scene only when scrolled into view
-  if (IS_MOBILE) {
-    const lazyObserver = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting) {
-        lazyObserver.disconnect();
-        initMap3D();
-      }
-    }, { rootMargin: '200px' });
-    lazyObserver.observe(container);
-  } else {
-    initMap3D();
-  }
-
-  function initMap3D() {
+  const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches;
+  const IS_MOBILE = window.innerWidth <= 768 || (IS_TOUCH && window.innerWidth <= 1024);
+  const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const IS_MAC = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '');
 
   // --- City Data ---
   const cities = [
@@ -40,6 +36,154 @@ document.addEventListener('DOMContentLoaded', () => {
       { id: 'bengaluru', name: 'Bengaluru', x: -70, z: -8, isHQ: false, services: 'Luxury Villas, Commercial', distance: '210 km', time: '4h 0m', price: '2100' },
     ];
 
+
+  const panel = document.getElementById('map-info-panel');
+  const cityTags = Array.from(document.querySelectorAll('.coverage__city-tag'));
+
+  // Swapped for the camera-flying versions once the 3D scene is running
+  let selectCity = showCityInfo;
+  let clearCity = hideCityInfo;
+
+  function showCityInfo(city) {
+    if (!panel) return;
+    const set = (id, text) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    };
+    set('map-info-badge', city.isHQ ? 'HQ' : 'Service Region');
+    set('map-info-city', city.name);
+    set('map-info-subtitle', city.isHQ ? 'Corporate Headquarters' : 'Service Region');
+    set('map-info-distance', city.distance);
+    set('map-info-time', city.time);
+    set('map-info-services', city.services);
+    set('map-info-price', '₹' + Number(city.price).toLocaleString('en-IN') + '/sq.ft.');
+    panel.classList.add('visible');
+    cityTags.forEach(tag => {
+      const on = tag.getAttribute('data-city-link') === city.id;
+      tag.classList.toggle('is-active', on);
+      tag.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function hideCityInfo() {
+    if (panel) panel.classList.remove('visible');
+    cityTags.forEach(tag => {
+      tag.classList.remove('is-active');
+      tag.setAttribute('aria-pressed', 'false');
+    });
+  }
+
+  if (panel) {
+    panel.setAttribute('role', 'region');
+    panel.setAttribute('aria-label', 'Selected city details');
+    panel.setAttribute('aria-live', 'polite');
+  }
+
+  const closeBtn = document.getElementById('map-info-close');
+  if (closeBtn) {
+    closeBtn.setAttribute('aria-label', 'Close city details');
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      clearCity();
+    });
+  }
+
+  // Escape closes the city details
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && panel && panel.classList.contains('visible')) clearCity();
+  });
+
+  // Sidebar city tags → focus the city (mouse and keyboard)
+  cityTags.forEach(tag => {
+    const city = cities.find(c => c.id === tag.getAttribute('data-city-link'));
+    if (!city) return;
+    tag.setAttribute('role', 'button');
+    tag.setAttribute('tabindex', '0');
+    tag.setAttribute('aria-pressed', 'false');
+    tag.setAttribute('aria-controls', 'map-info-panel');
+    tag.style.cursor = 'pointer';
+    const activate = (e) => {
+      e.preventDefault();
+      selectCity(city);
+      if (window.SSB && typeof window.SSB.scrollTo === 'function') {
+        window.SSB.scrollTo(container, { center: true });
+      } else {
+        container.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'center' });
+      }
+    };
+    tag.addEventListener('click', activate);
+    tag.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') activate(e);
+    });
+  });
+
+  function webglAvailable() {
+    try {
+      const probe = document.createElement('canvas');
+      return !!(window.WebGLRenderingContext &&
+        (probe.getContext('webgl2') || probe.getContext('webgl') || probe.getContext('experimental-webgl')));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Static map when 3D is unavailable
+  function showFallback() {
+    if (container.classList.contains('coverage__map-container--static')) return;
+    container.classList.add('coverage__map-container--static');
+    canvas.style.display = 'none';
+    uiLayer.style.display = 'none';
+    const img = document.createElement('img');
+    img.src = 'images/coverage-3d-map.webp';
+    img.alt = 'Map of the SS BUILDERS MVS service area, from Chennai to Bengaluru';
+    img.className = 'coverage__map-fallback';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    container.insertBefore(img, container.firstChild);
+  }
+
+  const can3D = typeof THREE !== 'undefined' && THREE.OrbitControls &&
+    typeof gsap !== 'undefined' && webglAvailable();
+  if (!can3D) {
+    showFallback();
+    return;
+  }
+
+  let started = false;
+  function start() {
+    if (started) return;
+    started = true;
+    try {
+      initMap3D();
+    } catch (err) {
+      console.error('Coverage map could not start:', err);
+      selectCity = showCityInfo;
+      clearCity = hideCityInfo;
+      showFallback();
+    }
+  }
+
+  // Build the scene shortly before the visitor reaches it…
+  const nearObserver = new IntersectionObserver((entries) => {
+    if (entries[0].isIntersecting) {
+      nearObserver.disconnect();
+      start();
+    }
+  }, { rootMargin: IS_MOBILE ? '200px 0px' : '700px 0px' });
+  nearObserver.observe(container);
+
+  // …or, on desktop, in idle time after the page has loaded
+  if (!IS_MOBILE) {
+    const whenIdle = window.requestIdleCallback
+      ? (cb) => window.requestIdleCallback(cb, { timeout: 3000 })
+      : (cb) => setTimeout(cb, 1500);
+    const schedule = () => whenIdle(start);
+    if (document.readyState === 'complete') schedule();
+    else window.addEventListener('load', schedule, { once: true });
+  }
+
+  function initMap3D() {
+
   let scene, camera, renderer, controls;
   const markers = [];
   const birds = [];
@@ -47,18 +191,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const routeParticles = [];
   const routeCurves = [];
   let activeCity = null;
-
-  // Parallax variables
-  let mouseX = 0;
-  let mouseY = 0;
-  let targetCameraOffset = new THREE.Vector3();
+  let inView = false;       // render only while the map is on screen
+  let introPlayed = false;  // camera fly-in runs the first time it is seen
 
   // Initial Camera Config
   const INIT_CAMERA_POS = { x: 0, y: 60, z: 70 };
   const INIT_TARGET = { x: -5, y: 0, z: 5 };
   
   const tempV = new THREE.Vector3();
+  const ONE = new THREE.Vector3(1, 1, 1);
   const clock = new THREE.Clock();
+  const FLY_DURATION = REDUCED_MOTION ? 0.01 : 2.5;
 
 
   // Store route segments and the full path for animation
@@ -69,7 +212,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   init3D();
   createHTMLMarkers();
-  animate();
+  initGestures();
+  watchVisibility();
+  selectCity = focusCity;
+  clearCity = resetMap;
+  requestAnimationFrame(animate);
 
   function init3D() {
     // Scene - Clean Sunrise Theme
@@ -96,7 +243,11 @@ document.addEventListener('DOMContentLoaded', () => {
     controls.minDistance = 20;
     controls.maxDistance = 140;
     controls.target.set(INIT_TARGET.x, INIT_TARGET.y, INIT_TARGET.z);
-    controls.enableKeys = false; 
+    controls.enableKeys = false;
+    // OrbitControls sets touch-action:none, which traps one-finger page
+    // scrolling on phones. pan-y lets vertical swipes scroll the page while
+    // sideways drags still rotate and two fingers still zoom.
+    if (IS_TOUCH) renderer.domElement.style.touchAction = 'pan-y';
     
     // Lighting - Sunrise Setup
     const ambientLight = new THREE.AmbientLight(0xFFE4E1, 0.65); // Warm ambient
@@ -126,7 +277,19 @@ document.addEventListener('DOMContentLoaded', () => {
     createBridges();
     if (!IS_MOBILE) createBirds(); // Skip animated birds on mobile
 
-    // Camera Fly-in Intro
+    // The camera fly-in plays the first time the map comes into view
+    // (see watchVisibility), so visitors actually see it.
+
+    window.addEventListener('resize', onWindowResize);
+    if ('ResizeObserver' in window) new ResizeObserver(onWindowResize).observe(container);
+  }
+
+  function playIntro() {
+    introPlayed = true;
+    if (REDUCED_MOTION) {
+      camera.position.set(INIT_CAMERA_POS.x, INIT_CAMERA_POS.y, INIT_CAMERA_POS.z);
+      return;
+    }
     gsap.to(camera.position, {
       x: INIT_CAMERA_POS.x,
       y: INIT_CAMERA_POS.y,
@@ -134,30 +297,56 @@ document.addEventListener('DOMContentLoaded', () => {
       duration: 3.5,
       ease: "power3.out"
     });
-
-    window.addEventListener('resize', onWindowResize);
-    renderer.domElement.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('mousemove', onMouseMove);
-
-    // Info panel close button
-    const closeBtn = document.getElementById('map-info-close');
-    if (closeBtn) {
-      closeBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        resetMap();
-      });
-    }
-
-    // Escape key to reset map
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && activeCity) resetMap();
-    });
   }
 
-  function onMouseMove(event) {
-    // Calculate mouse position in normalized device coordinates (-1 to +1)
-    mouseX = (event.clientX / window.innerWidth) * 2 - 1;
-    mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+  function watchVisibility() {
+    const io = new IntersectionObserver((entries) => {
+      inView = entries[0].isIntersecting;
+      if (inView && !introPlayed) playIntro();
+    }, { rootMargin: '80px 0px' });
+    io.observe(container);
+  }
+
+  // Wheel, touch and click-away behaviour
+  function initGestures() {
+    const hint = document.createElement('div');
+    hint.className = 'map-hint';
+    hint.setAttribute('aria-hidden', 'true');
+    container.appendChild(hint);
+    let hintTimer = null;
+    const showHint = (text) => {
+      hint.textContent = text;
+      hint.classList.add('is-visible');
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => hint.classList.remove('is-visible'), 1500);
+    };
+
+    // A plain wheel scrolls the page; Ctrl/⌘ + wheel (or a trackpad pinch,
+    // which browsers report with ctrlKey) zooms the map. Runs in the capture
+    // phase, before OrbitControls' own wheel listener on the canvas.
+    container.addEventListener('wheel', (e) => {
+      if (e.target !== renderer.domElement) return;
+      const wantsZoom = e.ctrlKey || e.metaKey;
+      controls.enableZoom = wantsZoom;
+      setTimeout(() => { controls.enableZoom = true; }, 0);
+      if (!wantsZoom) showHint(IS_MAC ? 'Use ⌘ + scroll to zoom the map' : 'Use Ctrl + scroll to zoom the map');
+    }, { capture: true, passive: true });
+
+    let touchHintShown = false;
+    let downX = 0;
+    let downY = 0;
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      downX = e.clientX;
+      downY = e.clientY;
+      if (e.pointerType === 'touch' && !touchHintShown) {
+        touchHintShown = true;
+        showHint('Drag sideways to rotate · pinch to zoom');
+      }
+    });
+    // Click (not drag) on empty map closes the open city
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (activeCity && Math.hypot(e.clientX - downX, e.clientY - downY) < 6) resetMap();
+    });
   }
 
   function createRealisticDiorama() {
@@ -533,6 +722,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const marker = document.createElement('div');
       marker.className = `city-marker ${city.isHQ ? 'city-marker--hq' : ''}`;
       marker.dataset.id = city.id;
+      marker.setAttribute('role', 'button');
+      marker.setAttribute('tabindex', '0');
+      marker.setAttribute('aria-label', city.name + ' — view service details');
 
       // Keep UI clean, pointing down to the physical building
       let html = `
@@ -546,18 +738,24 @@ document.addEventListener('DOMContentLoaded', () => {
       marker.innerHTML = html;
       
       marker.addEventListener('click', (e) => {
-        e.stopPropagation(); 
+        e.stopPropagation();
         focusCity(city);
       });
-      
-      marker.addEventListener('mouseenter', () => {
-        if(!activeCity) {
-           gsap.to(marker, { scale: 1.15, duration: 0.3, ease: "back.out(1.5)" });
+      marker.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          focusCity(city);
         }
       });
-      marker.addEventListener('mouseleave', () => {
-        gsap.to(marker, { scale: 1, duration: 0.3, ease: "power2.out" });
-      });
+
+      const grow = () => {
+        if (!activeCity) gsap.to(marker, { scale: 1.15, duration: 0.3, ease: "back.out(1.5)" });
+      };
+      const shrink = () => gsap.to(marker, { scale: 1, duration: 0.3, ease: "power2.out" });
+      marker.addEventListener('mouseenter', grow);
+      marker.addEventListener('mouseleave', shrink);
+      marker.addEventListener('focus', grow);
+      marker.addEventListener('blur', shrink);
 
       uiLayer.appendChild(marker);
       
@@ -588,11 +786,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const offset = new THREE.Vector3(-12, 15, 15); 
     const newCamPos = targetPos.clone().add(offset);
 
+    introPlayed = true; // a city tap overrides the intro fly-in
+    gsap.killTweensOf(camera.position);
     gsap.to(camera.position, {
       x: newCamPos.x,
       y: newCamPos.y,
       z: newCamPos.z,
-      duration: 2.5,
+      duration: FLY_DURATION,
       ease: "power4.inOut"
     });
 
@@ -600,25 +800,11 @@ document.addEventListener('DOMContentLoaded', () => {
       x: targetPos.x,
       y: targetPos.y,
       z: targetPos.z,
-      duration: 2.5,
+      duration: FLY_DURATION,
       ease: "power4.inOut"
     });
 
-    const panel = document.getElementById('map-info-panel');
-    if(panel) {
-      document.getElementById('map-info-badge').textContent = city.isHQ ? 'HQ' : 'Service Region';
-      document.getElementById('map-info-city').textContent = city.name;
-      document.getElementById('map-info-subtitle').textContent = city.isHQ ? 'Corporate Headquarters' : 'Service Region';
-      document.getElementById('map-info-distance').textContent = city.distance;
-      document.getElementById('map-info-time').textContent = city.time;
-      document.getElementById('map-info-services').textContent = city.services;
-      const priceElement = document.getElementById('map-info-price');
-      if (priceElement) {
-        priceElement.textContent = `₹${city.price}/sq.ft.`;
-      }
-      
-      panel.classList.add('visible');
-    }
+    showCityInfo(city);
   }
 
   function resetMap() {
@@ -628,16 +814,14 @@ document.addEventListener('DOMContentLoaded', () => {
       m.element.classList.remove('active', 'blurred');
     });
 
-    const panel = document.getElementById('map-info-panel');
-    if (panel) panel.classList.remove('visible');
-    
-    document.body.style.overflow = '';
+    hideCityInfo();
 
+    gsap.killTweensOf(camera.position);
     gsap.to(camera.position, {
       x: INIT_CAMERA_POS.x,
       y: INIT_CAMERA_POS.y,
       z: INIT_CAMERA_POS.z,
-      duration: 2.5,
+      duration: FLY_DURATION,
       ease: "power4.inOut"
     });
 
@@ -645,25 +829,36 @@ document.addEventListener('DOMContentLoaded', () => {
       x: INIT_TARGET.x,
       y: INIT_TARGET.y,
       z: INIT_TARGET.z,
-      duration: 2.5,
+      duration: FLY_DURATION,
       ease: "power4.inOut"
     });
   }
-  
-  function onPointerDown(event) {
-    if(activeCity) resetMap();
-  }
 
+  let resizeQueued = false;
+  let lastW = 0;
+  let lastH = 0;
   function onWindowResize() {
-    if (!camera || !renderer) return;
-    camera.aspect = container.clientWidth / container.clientHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(container.clientWidth, container.clientHeight);
+    if (resizeQueued) return;
+    resizeQueued = true;
+    requestAnimationFrame(() => {
+      resizeQueued = false;
+      if (!camera || !renderer) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (!w || !h || (w === lastW && h === lastH)) return;
+      lastW = w;
+      lastH = h;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
   }
 
   function animate() {
     requestAnimationFrame(animate);
-    
+    // Nothing to draw while the map is off screen or the tab is hidden
+    if (!inView || document.hidden) return;
+
     const elapsedTime = clock.getElapsedTime();
     
     controls.update();
@@ -688,7 +883,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (ep.progress > 1) ep.progress -= 1; // Loop continuously
 
         // Get position on the smooth curve
-        const pos = fullRoutePath.getPoint(ep.progress);
+        const pos = fullRoutePath.getPoint(ep.progress, ep.pos || (ep.pos = new THREE.Vector3()));
 
         // Update core orb position
         ep.core.position.copy(pos);
@@ -706,10 +901,11 @@ document.addEventListener('DOMContentLoaded', () => {
         ep.glow.scale.set(glowScale, glowScale, glowScale);
 
         // Record position history for trail
-        ep.trailPositions.unshift(pos.clone());
-        if (ep.trailPositions.length > ep.trail.length) {
-          ep.trailPositions.pop();
-        }
+        // (vectors are recycled instead of allocating a new one every frame)
+        const slot = ep.trailPositions.length >= ep.trail.length
+          ? ep.trailPositions.pop()
+          : new THREE.Vector3();
+        ep.trailPositions.unshift(slot.copy(pos));
 
         // Update trail particles
         ep.trail.forEach((t, idx) => {
@@ -732,7 +928,7 @@ document.addEventListener('DOMContentLoaded', () => {
           } else {
             // Smoothly return to base
             ring.userData.mat.opacity += (ring.userData.baseOpacity - ring.userData.mat.opacity) * 0.05;
-            ring.scale.lerp(new THREE.Vector3(1, 1, 1), 0.05);
+            ring.scale.lerp(ONE, 0.05);
           }
         });
       });
@@ -755,15 +951,6 @@ document.addEventListener('DOMContentLoaded', () => {
       // Fade out as it expands
       rr.mesh.material.opacity = (1 - rr.progress) * 0.8;
     });
-
-    // Mouse Parallax effect (disabled to allow free movement)
-    // if (!activeCity) {
-    //   targetCameraOffset.x = mouseX * 10;
-    //   targetCameraOffset.y = -mouseY * 10;
-    //   camera.position.x += ((INIT_CAMERA_POS.x + targetCameraOffset.x) - camera.position.x) * 0.05;
-    //   camera.position.y += ((INIT_CAMERA_POS.y + targetCameraOffset.y) - camera.position.y) * 0.05;
-    //   camera.lookAt(controls.target);
-    // }
 
     const widthHalf = container.clientWidth / 2;
     const heightHalf = container.clientHeight / 2;
@@ -789,22 +976,5 @@ document.addEventListener('DOMContentLoaded', () => {
     renderer.render(scene, camera);
   }
 
-  // Connect Sidebar City Tags to Map Focus
-  const cityTags = document.querySelectorAll('.coverage__city-tag');
-  cityTags.forEach(tag => {
-    tag.style.cursor = 'pointer'; // Add cursor pointer style
-    tag.addEventListener('click', (e) => {
-      e.preventDefault();
-      const cityId = tag.getAttribute('data-city-link');
-      const cityData = cities.find(c => c.id === cityId);
-      if (cityData) {
-        focusCity(cityData);
-        
-        // Scroll to the map container smoothly
-        container.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-    });
-  });
-  
   } // End of initMap3D function
 });

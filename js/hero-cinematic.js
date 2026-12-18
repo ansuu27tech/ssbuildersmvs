@@ -77,6 +77,11 @@
     mouseX: 0.5,
     mouseY: 0.5,
     countersStarted: false,
+    loadedVersion: 0,
+    lastDrawKey: '',
+    lastLightKey: '',
+    lastCamera: '',
+    introPlayed: false,
   };
 
   /* ── DOM ─────────────────────────────────────────────────── */
@@ -106,28 +111,47 @@
   /* ═══════════════════════════════════════════════════════════
      1. FRAME PRELOADER
      ═══════════════════════════════════════════════════════════ */
-  function preloadFrames() {
+  function loadFrame(idx) {
     return new Promise(resolve => {
-      let loaded = 0;
-      state.frames = new Array(CFG.totalFrames);
-
-      CFG.frameNumbers.forEach((num, idx) => {
-        const img = new Image();
-        img.decoding = 'async';
-        img.src = `${CFG.framePath}${String(num).padStart(3, '0')}${CFG.frameExt}`;
-        img.onload = img.onerror = () => {
-          state.frames[idx] = img.naturalWidth ? img : null;
-          loaded++;
-          if (loaded >= CFG.totalFrames) {
-            for (let i = 0; i < state.frames.length; i++) {
-              if (!state.frames[i]) state.frames[i] = state.frames[i - 1] || state.frames[i + 1];
-            }
-            state.ready = true;
-            resolve();
-          }
-        };
-      });
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = `${CFG.framePath}${String(CFG.frameNumbers[idx]).padStart(3, '0')}${CFG.frameExt}`;
+      img.onload = img.onerror = () => {
+        state.frames[idx] = img.naturalWidth ? img : null;
+        state.loadedVersion++;
+        resolve();
+      };
     });
+  }
+
+  /**
+   * Resolves as soon as the first frame is in, so the hero paints at once; the
+   * rest stream in, in order, in small batches. drawFrame() shows the nearest
+   * frame that has arrived, so scrolling early never shows a blank canvas.
+   */
+  function preloadFrames() {
+    state.frames = new Array(CFG.totalFrames).fill(null);
+    return loadFrame(0).then(() => {
+      state.ready = true;
+      (async () => {
+        const BATCH = CFG.isMobile ? 4 : 10;
+        for (let i = 1; i < CFG.totalFrames; i += BATCH) {
+          const jobs = [];
+          for (let j = i; j < Math.min(i + BATCH, CFG.totalFrames); j++) jobs.push(loadFrame(j));
+          await Promise.all(jobs);
+        }
+      })();
+    });
+  }
+
+  /** The loaded frame closest to idx (frames still downloading are skipped). */
+  function nearestFrame(idx) {
+    if (state.frames[idx]) return state.frames[idx];
+    for (let d = 1; d < CFG.totalFrames; d++) {
+      if (state.frames[idx - d]) return state.frames[idx - d];
+      if (state.frames[idx + d]) return state.frames[idx + d];
+    }
+    return null;
   }
 
   /* ═══════════════════════════════════════════════════════════
@@ -181,12 +205,17 @@
     const floor = Math.floor(frameIdx);
     const ceil  = Math.min(floor + 1, CFG.totalFrames - 1);
     const blend = frameIdx - floor;
-    const frameA = state.frames[floor];
+    const frameA = nearestFrame(floor);
     const frameB = state.frames[ceil];
     if (!frameA) return;
 
     const w = mainCanvas.width;
     const h = mainCanvas.height;
+
+    // Nothing to repaint if the frame, blend, size and loaded set are unchanged
+    const key = floor + ':' + Math.round(blend * 50) + ':' + w + 'x' + h + ':' + state.loadedVersion;
+    if (key === state.lastDrawKey) return;
+    state.lastDrawKey = key;
 
     // Base frame
     ctx.globalAlpha = 1;
@@ -229,17 +258,28 @@
     const mx = (state.mouseX - 0.5) * 6;
     const my = (state.mouseY - 0.5) * 4;
 
-    cameraEl.style.transform = `translate3d(${mx}px, ${my}px, 0)`;
+    const t = `translate3d(${mx.toFixed(2)}px, ${my.toFixed(2)}px, 0)`;
+    if (t !== state.lastCamera) {
+      state.lastCamera = t;
+      cameraEl.style.transform = t;
+    }
   }
 
   /* ═══════════════════════════════════════════════════════════
      5. SCROLL-DRIVEN LIGHTING
      ═══════════════════════════════════════════════════════════ */
+  const shadowEl = document.getElementById('chShadow');
+  const baseEl   = hero.querySelector('.ch-base');
+  const fogFarEl = hero.querySelector('.ch-fog__far');
+  const fogMidEl = hero.querySelector('.ch-fog__mid');
+
   function updateLighting() {
     const p = state.progress;
     const fp = state.frameProgress;
-    
-    const shadowEl = document.getElementById('chShadow');
+    // Styles only change with scroll; writing them every frame forces needless repaints
+    const key = p.toFixed(4) + ':' + fp.toFixed(4);
+    if (key === state.lastLightKey) return;
+    state.lastLightKey = key;
 
     // Volumetric rays — gradual appearance, subtle peak
     if (raysEl) {
@@ -274,7 +314,7 @@
     }
 
     // Canvas filter warmth — gradually brightens and warms the interior
-    const canvas = document.querySelector('.ch-canvas');
+    const canvas = mainCanvas;
     if (canvas) {
       // Base: contrast(1.06) saturate(1.12) brightness(1.02)
       // End: contrast(1.1) saturate(1.25) brightness(1.1) sepia(0.1)
@@ -290,7 +330,7 @@
     if (progressGlow) progressGlow.style.left = `calc(${p * 100}% - 30px)`;
 
     // Background warmth shift — cool to warm as construction progresses
-    const base = hero.querySelector('.ch-base');
+    const base = baseEl;
     if (base) {
       // Gradually shift from cold dark to warm undertone
       const r = Math.round(20 + fp * 35);
@@ -302,8 +342,8 @@
     }
 
     // Fog movement — deeper, more cinematic
-    const fogFar = hero.querySelector('.ch-fog__far');
-    const fogMid = hero.querySelector('.ch-fog__mid');
+    const fogFar = fogFarEl;
+    const fogMid = fogMidEl;
     if (fogFar) {
       fogFar.style.transform = `translate(${Math.sin(p * 2.5) * 15}px, ${-p * 12}px) scale(${1 + p * 0.06})`;
       fogFar.style.opacity = (0.5 + p * 0.35).toFixed(2);
@@ -531,11 +571,12 @@
     });
 
     /* ── Initial entrance animation (non-scroll) ── */
-    // Kill any existing tweens to prevent double-flicker race condition
+    // Built paused: it plays when the page loader lifts (playIntro), so the
+    // visitor actually sees it instead of it running behind the loader.
     gsap.killTweensOf('.ch-char, .ch-overline, .ch-sub, .ch-actions, .ch-price');
     if (introTl) introTl.kill();
 
-    introTl = gsap.timeline({ delay: 0.3 });
+    introTl = gsap.timeline({ paused: true });
 
     introTl.fromTo('.ch-char', 
       { y: 100, opacity: 0 },
@@ -575,6 +616,10 @@
 
     introTl.add(() => startCounters(), 1.4);
 
+    // The loader may already be gone (bfcache restore, late init) — play now.
+    const pageLoader = document.querySelector('.loader');
+    if (!pageLoader || pageLoader.classList.contains('hidden')) playIntro();
+
     /* ── Master ScrollTrigger — pins the hero ── */
     ScrollTrigger.create({
       trigger: hero,
@@ -583,6 +628,7 @@
       pin: true,
       scrub: 0.8,          // smooth scrub with slight lag
       anticipatePin: 1,
+      refreshPriority: 1,  // measure the pin before every trigger below it
       onUpdate: (self) => {
         state.progress = self.progress;  // 0→1
       },
@@ -691,14 +737,23 @@
   }
 
   function initVisibility() {
+    // Only the IntersectionObserver decides whether the hero is on screen.
+    // (Browsers already pause requestAnimationFrame in hidden tabs; the old
+    // visibilitychange handler set isVisible=false and never restored it,
+    // which froze the hero after switching tabs.)
+    if (!('IntersectionObserver' in window)) { state.isVisible = true; return; }
     const obs = new IntersectionObserver(
       ([e]) => { state.isVisible = e.isIntersecting; },
-      { threshold: 0.05 }
+      { threshold: 0 }
     );
     obs.observe(hero);
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) state.isVisible = false;
-    });
+  }
+
+  /* Intro reveal — runs once, when the loader lifts */
+  function playIntro() {
+    if (state.introPlayed || !introTl) return;
+    state.introPlayed = true;
+    introTl.play(0);
   }
 
   /* ═══════════════════════════════════════════════════════════
@@ -743,15 +798,20 @@
     
     // Initialize GSAP scroll-driven pin & entrance animation
     initGSAP();
+
+    // Safety net: if main.js never calls initHeroCinematicGSAP (script error,
+    // blocked CDN…), still reveal the headline.
+    setTimeout(playIntro, 4000);
   }
 
   /* ═══════════════════════════════════════════════════════════
      15. GSAP INITIALIZATION & BFCACHE RESET
      ═══════════════════════════════════════════════════════════ */
   // Expose a global function for main.js and bfcache restore.
+  // Idempotent: builds the pin once, then plays the intro once.
   window.initHeroCinematicGSAP = function() {
-    _gsapInitialized = false;
     initGSAP();
+    playIntro();
   };
 
   if (document.readyState === 'loading') {

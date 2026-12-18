@@ -1,0 +1,31 @@
+# Files that must never be published on the live site.
+# (Vercel reads this file on every deployment, CLI or Git.)
+
+# Development & tooling
+.claude/
+.vscode/
+node_modules/
+package.json
+package-lock.json
+README.md
+.gitignore
+.vercelignore
+generate_icons.js
+generate_favicon_ico.js
+push_log.txt
+*.py
+*.log
+*.rar
+*.zip
+
+# Unused leftovers (not referenced by any page)
+1000205568_frames/
+map_texture.png
+js/hero3d.js
+js/materials3d.js
+js/map3d.js
+reconstructed/
+recovered_files/
+
+# NOTE: keep 0b89e875691f4a47a16e25dc98276f7c.txt (IndexNow key) and
+# 1000211928_frames/ (kitchen page animation) — both are used live.

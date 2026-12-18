@@ -42,7 +42,8 @@
     ctx: null,
     canvas: null,
     section: null,
-    destroyed: false
+    destroyed: false,
+    wantedFrame: 0   // frame the scroll position currently asks for
   };
 
   /* ── DOM References ─────────────────────────────────────────── */
@@ -77,6 +78,7 @@
         state.frames[index] = img;
         state.loadedCount++;
         updateLoader();
+        if (state.isReady && index === state.wantedFrame) drawFrame(index);
         resolve();
       };
       img.onerror = () => {
@@ -136,6 +138,17 @@
     if (els.loader) {
       els.loader.classList.add('is-hidden');
     }
+  }
+
+  /* Nearest frame that has finished loading (so fast scrolling never shows a
+     stale frame while the exact one is still downloading) */
+  function nearestLoaded(index) {
+    if (state.frames[index]) return index;
+    for (let d = 1; d < CONFIG.frameCount; d++) {
+      if (index - d >= 0 && state.frames[index - d]) return index - d;
+      if (index + d < CONFIG.frameCount && state.frames[index + d]) return index + d;
+    }
+    return -1;
   }
 
   /* ── Canvas Renderer ────────────────────────────────────────── */
@@ -218,8 +231,13 @@
     let translateY = 24;
 
     if (progress >= start && progress <= fadeEnd) {
+      // A phase that starts at 0 (the page title) is shown straight away
+      if (start <= 0 && progress < peak) {
+        opacity = 1;
+        translateY = 0;
+      }
       // Fade in
-      if (progress < peak) {
+      else if (progress < peak) {
         const fadeInProgress = (progress - start) / (peak - start);
         opacity = clamp(fadeInProgress, 0, 1);
         translateY = lerp(24, 0, fadeInProgress);
@@ -273,7 +291,8 @@
 
     gsap.registerPlugin(ScrollTrigger);
 
-    if (kitchenTl) kitchenTl.kill();
+    // Created once per page load; later calls (main.js) are no-ops
+    if (kitchenTl) return;
 
     // Create a scroll-driven animation
     kitchenTl = gsap.timeline({
@@ -285,28 +304,29 @@
         scrub: CONFIG.scrubSmoothing,
         anticipatePin: 1,
         invalidateOnRefresh: true,
-        onUpdate: (self) => {
-          const progress = self.progress;
-          
-          // Map progress to frame index
-          const frameIndex = clamp(Math.floor(progress * (CONFIG.frameCount - 1)), 0, CONFIG.frameCount - 1);
-
-          // Only redraw if frame changed
-          if (frameIndex !== state.currentFrame && state.frames[frameIndex]) {
-            drawFrame(frameIndex);
-          }
-
-          // Update text overlays
-          updateTextOverlays(progress);
-
-          // Premium effects
-          updatePremiumEffects(progress);
-        }
+        onUpdate: (self) => applyProgress(self.progress),
+        onRefresh: (self) => applyProgress(self.progress)
       }
     });
 
     // Dummy tween to give the timeline a duration
     kitchenTl.to({}, { duration: 1 });
+
+    // Show the right frame and text right away (e.g. after a reload mid-page)
+    if (kitchenTl.scrollTrigger) applyProgress(kitchenTl.scrollTrigger.progress);
+  }
+
+  function applyProgress(progress) {
+    // Map progress to frame index
+    const frameIndex = clamp(Math.floor(progress * (CONFIG.frameCount - 1)), 0, CONFIG.frameCount - 1);
+    state.wantedFrame = frameIndex;
+
+    // Only redraw if the frame changed
+    const drawable = nearestLoaded(frameIndex);
+    if (drawable >= 0 && drawable !== state.currentFrame) drawFrame(drawable);
+
+    updateTextOverlays(progress);
+    updatePremiumEffects(progress);
   }
 
   function showStaticFallback() {
@@ -352,9 +372,14 @@
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
         resizeCanvas();
-        ScrollTrigger && ScrollTrigger.refresh();
+        if (typeof ScrollTrigger !== 'undefined') ScrollTrigger.refresh();
       }, 150);
     });
+
+    // Headline visible from the start; the pin is created now so nothing
+    // below it shifts when the frames finish loading.
+    updateTextOverlays(0);
+    initScrollTrigger();
 
     // Use IntersectionObserver for lazy initialization
     const observer = new IntersectionObserver((entries) => {
@@ -378,23 +403,18 @@
       els.scrollIndicator.classList.add('is-visible');
     }
 
-    // Force initial text overlay state to completely hidden before GSAP kicks in
-    if (els.textPhase1) els.textPhase1.style.opacity = '0';
-    if (els.textPhase2) els.textPhase2.style.opacity = '0';
-    if (els.textPhase3) els.textPhase3.style.opacity = '0';
-
     // Start preloading
     await preloadFrames();
 
-    // Initialize GSAP scroll-driven animation
-    if (!state.destroyed) {
-      initScrollTrigger();
+    // Draw whatever frame the current scroll position asks for
+    if (!state.destroyed && kitchenTl && kitchenTl.scrollTrigger) {
+      applyProgress(kitchenTl.scrollTrigger.progress);
     }
   }
 
   // Expose globally to allow re-initialization from main.js (preventing ScrollTrigger.kill() issues)
   window.initKitchenSequence = function() {
-    if (state.isReady && !state.destroyed) {
+    if (state.section && !state.destroyed) {
       initScrollTrigger();
     }
   };
