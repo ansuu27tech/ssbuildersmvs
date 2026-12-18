@@ -18,13 +18,17 @@ The website features a modern, cinematic design with smooth scroll animations, i
 - **Hosting / Deployment:** [Vercel](https://vercel.com/)
 
 ## 📂 Project Structure
-- `index.html` - The cinematic home page and entry point
-- `gallery.html` - A comprehensive portfolio of past and ongoing projects
-- `process.html` - Detailed step-by-step construction methodology
-- `materials.html` - Information on premium materials and quality assurance
-- `/css` - Modular stylesheets (`style.css`, `hero-cinematic.css`, `animations.css`, `pages.css`, `sections-v2.css`)
-- `/js` - JavaScript logic, GSAP orchestration (`main.js`, `animations.js`, `components.js`, and 3D modules)
-- `/images`, `/assets` - Compressed visual assets and media
+- `index.html` - The cinematic home page, contact form and cost estimator
+- `gallery.html` - Portfolio of completed and ongoing projects
+- `kitchen.html` - Scroll-driven modular kitchen showcase (frames in `1000211928_frames/`)
+- `materials.html` - Materials and brands we build with
+- `privacy.html`, `terms.html`, `disclaimer.html` - Legal pages, linked from every footer
+- `404.html` - Not-found page
+- `/css` - Stylesheets (`style.css`, `sections-v2.css`, `hero-cinematic.css`, `animations.css`, `pages.css`, `kitchen-experience.css`, `mobile-perf.css`). `site-polish.css` loads last on every page and holds fixes, mobile refinements, the footer credit and legal-page styles.
+- `/js` - Scripts (`main.js` boots everything; `animations.js`, `components.js`, `pages.js`, `hero-cinematic.js`, `kitchen-sequence.js`, `map-v2.js`, plus 3D modules)
+- `/images`, `/assets` - Visual assets. Large photos are served as `.webp`.
+- `vercel.json` - Security headers, caching and redirects
+- `sitemap.xml`, `robots.txt`, `0b89e875691f4a47a16e25dc98276f7c.txt` - Search engine files (the last is the public IndexNow key; it must stay)
 
 ## 📱 Features
 - **Cinematic Hero Sections:** Engaging first impressions with dynamic scrolling effects.
@@ -61,6 +65,26 @@ To deploy manually via Vercel CLI:
 ```bash
 npx vercel --prod
 ```
+
+## 🔒 Security & Secrets
+- **No secrets belong in this repository.** It is public. The site is fully static and needs no API keys.
+- `.gitignore` blocks `.env` files, keys, certificates, credentials, editor folders and archives. Check `git status` before every commit.
+- `.vercelignore` keeps build scripts, logs and `package.json` off the live site.
+- A Content Security Policy is set in **both** `vercel.json` and a `<meta>` tag on each page. If you add a new outside script, font or embed, add its domain to both, or it will be blocked.
+- Every CDN script has an `integrity` (SRI) hash. When you change a library version, update its hash, for example:
+  ```bash
+  curl -s <script-url> | openssl dgst -sha384 -binary | openssl base64 -A
+  ```
+- No inline `<script>` blocks (the CSP forbids them). Put code in `/js`.
+
+## ✉️ Contact Form
+The form posts to [FormSubmit](https://formsubmit.co) (`formsubmit.co/ajax/…`). The first submission sends an activation email to the receiving inbox, and enquiries arrive only after that link is clicked. If sending fails, visitors are offered WhatsApp with their details filled in.
+
+## ✅ Before Pushing a Change
+1. Test locally (see Local Development). Preview `*.vercel.app` URLs redirect to the live domain, so local testing is the only preview.
+2. If you changed a CSS or JS file, bump the `?v=` number on its `<link>`/`<script>` tags in every page so visitors get the new file.
+3. If you added a page, add it to `sitemap.xml` and update the `lastmod` dates.
+4. Run `git status` and make sure only website files are listed.
 
 ## © License & Copyright
 Designed and developed for SS BUILDERS MVS by **PIXELMINT STUDIO MVS**. All rights reserved.

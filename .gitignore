@@ -1,14 +1,52 @@
+# ── Secrets & environment files: never commit these ──────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+id_rsa*
+id_ed25519*
+*.secret
+secrets/
+credentials*.json
+service-account*.json
+.npmrc
+
+# ── Local tools & editor settings ────────────────────────────────
+.claude/
+.vscode/
+.idea/
+*.code-workspace
+
+# ── Dependencies & hosting caches ────────────────────────────────
 node_modules/
 .vercel/
 .vercel
 .netlify/
+
+# ── OS files ─────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# ── Logs, backups & archives ─────────────────────────────────────
 *.log
+*.rar
+*.zip
+*.7z
+*.bak
+*.tmp
+push_log.txt
+
+# ── Scratch & recovery work ──────────────────────────────────────
 *.py
 reconstructed/
 recovered_files/
 1000205568_frames/
-1000211928_frames/
-push_log.txt
 generate_icons.js
+
+# Note: 1000211928_frames/ is NOT ignored: the kitchen page loads it live.
